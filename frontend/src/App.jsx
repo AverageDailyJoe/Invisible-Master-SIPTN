@@ -1,0 +1,71 @@
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import Layout from "./pages/Layout";
+import Login from "./pages/users/Login";
+import Home from "./pages/users/Home";
+import Register from "./pages/users/Sa/RegisterUser";
+import DashboardSA from "./pages/users/Sa/DashboardSA";
+import DashboardFaskes from "./pages/users/Faskes/DashboardFaskes";
+import DasboardKonsulen from "./pages/users/Konsulen/DashboardKonsulen";
+import DashboardAdministrasi from "./pages/users/Administrasi/DashboardAdministrasi";
+import DashboardAnalis from "./pages/users/Analis/DashboardAnalis";
+import Gate from "./pages/users/Gate";
+
+import Create from "./pages/samples/Create";
+import Report from "./pages/samples/Report";
+import Approve from "./pages/samples/Approve";
+import Authorize from "./pages/samples/Authorize";
+import Result from "./pages/samples/Result";
+import Send from "./pages/samples/Send";
+import FaskesResult from "./pages/samples/FaskesResult";
+import UserManagement from "./pages/users/Sa/UserManagement";
+import EditUser from "./pages/users/Sa/EditUser";
+import GateSA from "./pages/users/GateSA";
+import Search from "./pages/samples/Search";
+
+import AuthRoutes from "./Routes/AuthRoutes";
+import GuestRoutes from "./Routes/GuestRoutes";
+import About from "./pages/About";
+
+const App = () => {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Layout />}>
+          <Route index element={<Home />} />
+
+          <Route path ="/gate" element={<Gate />} />
+          <Route path="/sa-dashboard" element={<DashboardSA />} />
+          <Route path="/faskes-dashboard" element={<DashboardFaskes />} />
+          <Route path="/konsulen-dashboard" element={<DasboardKonsulen />} />
+          <Route path="/administrasi-dashboard" element={<DashboardAdministrasi />} />
+          <Route path="/analis-dashboard" element={<DashboardAnalis />} />
+          <Route path="/role" element={<GateSA/>} />
+
+          <Route element={<AuthRoutes />}>
+            <Route path="register-samples" element={<Create />} />
+            <Route path="register" element={<Register />} />
+            <Route path="usermanagement" element={<UserManagement />} />    
+            <Route path="report" element={<Report />} />
+            <Route path="approve-samples" element={<Approve />} />
+            <Route path="authorize-samples" element={<Authorize />} />
+            <Route path="result-entry" element={<Result />} />
+            <Route path="faskes-result" element={<FaskesResult />} />
+            <Route path="send-samples" element={<Send />} />
+            <Route path="edit-user" element={<EditUser />} />
+            <Route path="authorize" element={<Authorize />} />
+            <Route path="search-sample" element={<Search />} />
+            {/*<Route path="konsulen-report" element={<KonsulenReport />} /> */}
+          </Route>
+
+          <Route element={<GuestRoutes />}>
+            <Route path="login" element={<Login />} />
+            <Route path="about" element={<About />} />
+
+          </Route>
+          
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+};
+export default App;

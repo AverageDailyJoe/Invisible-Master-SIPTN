@@ -1,0 +1,219 @@
+/**************************** Login User  **********************************/
+const loginUser = async (email, password) => {
+  if (!email || !password) {
+    throw Error("All fields are required");
+  }
+
+  const res = await fetch("/api/users/login", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ email, password }),
+  });
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    throw Error(data.error);
+  }
+
+  localStorage.setItem("token", data.token);
+  localStorage.setItem("email", data.email);
+  localStorage.setItem("faskes", data.faskes); // Add this line
+  localStorage.setItem("nama", data.nama); // Add this line
+
+  
+
+  return data;
+};
+
+
+const registerUser  = async (nama, faskes, email, password, passwordConfirm, role) => {
+  console.log("Registering user with data:", { nama, faskes, email, password, passwordConfirm, role });
+
+  if (!nama || !faskes || !email || !password || !passwordConfirm || !role ) {
+    console.error("Error: All fields are required");
+    throw Error("All fields are required");
+  }
+
+  if (password !== passwordConfirm) {
+    console.error("Error: Passwords do not match");
+    throw Error("Passwords do not match");
+  }
+
+  const res = await fetch('/api/users/register', {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ nama, faskes, email, password, role }),
+  })
+
+  console.log("Received response from server:", res);
+
+  const data = await res.json()
+
+  console.log("Parsed response data:", data);
+
+  if (!res.ok) {
+    console.error("Error:", data.error);
+    throw Error(data.error);
+  }
+
+  console.log("User registered successfully. Setting local storage items...");
+
+  localStorage.setItem("token", data.token);
+  localStorage.setItem("email", data.email);
+  localStorage.setItem("faskes", data.faskes);
+  localStorage.setItem("nama", data.nama);
+  localStorage.setItem("role", data.role);
+
+  console.log("Local storage items set successfully.");
+
+  return data;
+};
+
+const updateUser = async (id, nama, faskes, email, role) => {
+  console.log("Updating user:", id, nama, faskes, email, role);
+
+  const res = await fetch(`/api/users/${id}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ nama, faskes, email, role }),
+  });
+
+  console.log("Received response from server:", res);
+
+  const data = await res.json();
+
+  console.log("Parsed response data:", data);
+
+  if (!res.ok) {
+    console.error("Error:", data.error);
+    throw Error(data.error);
+  }
+
+  console.log("User updated successfully. Setting local storage items...");
+
+  localStorage.setItem("email", data.email);
+
+  console.log("Local storage items set successfully.");
+
+  return data;
+};
+
+const deleteUser = async (id) => {
+  console.log("Deleting user:", id);
+
+  const res = await fetch(`/api/users/${id}`, {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+
+  console.log("Received response from server:", res);
+
+  const data = await res.json();
+
+  console.log("Parsed response data:", data);
+
+  if (!res.ok) {
+    console.error("Error:", data.error);
+    throw Error(data.error);
+  }
+
+  console.log("User deleted successfully. Setting local storage items...");
+
+  localStorage.removeItem("token");
+  localStorage.removeItem("email");
+
+  console.log("Local storage items set successfully.");
+
+  return data;
+};
+
+const searchUserByEmail = async (email) => {
+  try {
+    const response = await fetch(`/api/users/search-user/${email}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        // Include auth token if your API requires it
+       'Authorization': `Bearer ${localStorage.getItem('token')}`
+      },
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || 'Failed to search for user');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error in searchUserByEmail:', error);
+    throw error;
+  }
+};
+
+export const getUserRole = async (email) => {
+  try {
+    const response = await fetch(`/api/users/role?email=${email}`, {
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem('token')}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch user role');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching user role:', error);
+    throw error;
+  }
+};
+
+export const getUserById = async (id) => {
+  try {
+    const response = await fetch(`/api/users/search${id}`, {
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem('token')}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch user by id');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching user by id:', error);
+    throw error;
+  }
+};
+
+export const getUserByNama = async (nama) => {
+  try {
+    const response = await fetch(`/api/users?nama=${nama}`, {
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem('token')}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch user by nama');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching user by nama:', error);
+    throw error;
+  }
+};
+
+export { loginUser, registerUser, updateUser, deleteUser, searchUserByEmail };
