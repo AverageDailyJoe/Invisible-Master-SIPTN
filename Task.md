@@ -15,3 +15,14 @@ Faskes
 [] Add faskes report
 Konsulen
 [] Fix back button or update into dropdown in all page
+
+Backend :
+SA
+[]
+Administrasi
+[]
+Analis
+[]
+Faskes
+[]
+Konsulen
