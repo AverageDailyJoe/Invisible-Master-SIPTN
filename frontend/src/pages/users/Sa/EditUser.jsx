@@ -10,6 +10,7 @@ const EditUser = () => {
   const [selectedUser, setSelectedUser] = useState(null);
   const [isEditMode, setIsEditMode] = useState(false);
   const [error, setError] = useState(null);
+  const [isOpen, setIsOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState(null);
   
   // Form state for user details
@@ -136,17 +137,27 @@ const EditUser = () => {
 
   return (
     <div className="max-w-md mx-auto p-6 bg-white shadow-md rounded-md">
-      {/* Back button */}
-      <div className="flex space-x-4 mb-4">
-        <Link
-          to="/faskes-dashboard"
-          className="font-calibri px-4 py-2 text-sm font-semibold text-black-700 bg-white-100 rounded-md hover:bg-gray-200 fa-solid fa-arrow-left"
-        >    
-        </Link>
+            {/* User Management Dropdown (Top-Left) */}
+            <div className="fixed top-0 left-0 p-4">
+        <div className="relative">
+          <button
+            className="bg-white shadow-md rounded-lg px-4 py-2 flex items-center justify-between w-56 text-gray-700 font-semibold hover:bg-gray-100"
+            onClick={() => setIsOpen(!isOpen)}
+          >
+            User Management
+            <svg className="ml-2 h-5 w-5 text-gray-500" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clipRule="evenodd" />
+            </svg>
+          </button>
+          {isOpen && (
+            <div className="absolute left-0 mt-2 w-56 bg-white shadow-md rounded-lg z-10">
+              <Link to="/sa-dashboard" className="block px-4 py-2 text-gray-700 hover:bg-gray-100">Dashboard</Link>
+              <Link to="/register-user" className="block px-4 py-2 text-gray-700 hover:bg-gray-100">Register User</Link>
+            </div>
+          )}
+        </div>
       </div>
-      
-      <h2 className="text-2xl font-semibold mb-6">User Management</h2>
-      
+
       {/* Search form */}
       <form onSubmit={handleSearchUser} className="mb-6">
         <div className="flex items-center mb-4">
