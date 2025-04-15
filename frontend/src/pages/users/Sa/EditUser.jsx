@@ -152,7 +152,7 @@ const EditUser = () => {
           {isOpen && (
             <div className="absolute left-0 mt-2 w-56 bg-white shadow-md rounded-lg z-10">
               <Link to="/sa-dashboard" className="block px-4 py-2 text-gray-700 hover:bg-gray-100">Dashboard</Link>
-              <Link to="/register-user" className="block px-4 py-2 text-gray-700 hover:bg-gray-100">Register User</Link>
+              <Link to="/register" className="block px-4 py-2 text-gray-700 hover:bg-gray-100">Register User</Link>
             </div>
           )}
         </div>

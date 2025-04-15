@@ -176,7 +176,7 @@ const searchUserByEmail = async (req, res) => {
     if (!user) {
       return res.status(404).json({ error: "User not found" });
     }
-    return user;
+    return res.json(user); // ✅ kirim data user sebagai response
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

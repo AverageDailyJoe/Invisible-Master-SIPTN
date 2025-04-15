@@ -23,8 +23,8 @@ const loginUser = async (email, password) => {
   localStorage.setItem("faskes", data.faskes); // Add this line
   localStorage.setItem("nama", data.nama); // Add this line
 
+  console.log("Token disimpan:", localStorage.getItem("token"));
   
-
   return data;
 };
 
@@ -143,7 +143,7 @@ const searchUserByEmail = async (email) => {
       headers: {
         'Content-Type': 'application/json',
         // Include auth token if your API requires it
-       'Authorization': `Bearer ${localStorage.getItem('token')}`
+       'Authorization': `Bearer ${localStorage.getItem("token")}`
       },
     });
 
