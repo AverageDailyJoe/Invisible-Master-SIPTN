@@ -2,7 +2,7 @@
 ============================================================
 Frontend :
 SA
-[] Add search user function in edit user
+[x] Add search user function in edit user
 [x] Add dropdown menu in edit user
 Administrasi
 [] Add dropdown menu in approve sample
