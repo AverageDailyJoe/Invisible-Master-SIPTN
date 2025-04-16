@@ -122,7 +122,7 @@ const Authorize = () => {
       <div className="bg-white rounded-lg shadow-md p-6">
       <div className="flex space-x-4">
           <Link
-            to="/faskes-dashboard"
+            to="/konsulen-dashboard"
             className="font-calibri px-4 py-2 text-sm font-semibold text-black-700 bg-white-100 rounded-md hover:bg-gray-200 fa-solid fa-arrow-left"
           >    
           </Link>

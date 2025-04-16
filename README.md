@@ -2,8 +2,9 @@ SAMPLE MANAGING WEB APP PROJECT
 MERN Stack combined with NGROK for deploy.
 
 Tutorial for every basic need, is on the correspond folder.
-WARNING, JUST A LEARNING PROJECT. NOT FROM PROFESSIONAL
-MAKE SURE YOU ARE ON THE RIGHT PROJECT
+WARNING, THIS PROJECT IS JUST A LEARNING PROJECT. CODE MAY BE A MESS, BUT IT WORKED :D *maybe
+
+MAKE SURE YOU KNOW WHAT YOU DOING
 
 / -> /home -> /login -> /gate -> /dashboard
 
