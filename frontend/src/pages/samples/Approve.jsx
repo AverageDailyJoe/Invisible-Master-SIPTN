@@ -1,7 +1,7 @@
 import React, { useState, useContext } from 'react'; 
 import { getSamplesReport, approvisasiSamples, rejectSamples } from '../../controllers/samplesController'; 
 import { UserContext } from '../../contexts/UserContext';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 
 const Approve = () => { 
   const [startDate, setStartDate] = useState(''); 
@@ -12,7 +12,8 @@ const Approve = () => {
   const [loading, setLoading] = useState(false); 
   const [error, setError] = useState(''); 
   const [success, setSuccess] = useState(''); 
-  const { user } = useContext(UserContext); 
+  const { user } = useContext(UserContext);
+  const [isOpen, setIsOpen] = useState(false); 
   const userNama = user?.nama;
 
   const handleFilter = async (e) => {
@@ -140,6 +141,27 @@ const Approve = () => {
   return (
     <div className="p-6">
       <div className="bg-white rounded-lg shadow-md p-6">
+         {/* Dropdown (Top-Left) */}
+                    <div className="fixed top-0 left-0 p-4">
+                <div className="relative">
+                  <button
+                    className="bg-white shadow-md rounded-lg px-4 py-2 flex items-center justify-between w-56 text-gray-700 font-semibold hover:bg-gray-100"
+                    onClick={() => setIsOpen(!isOpen)}
+                  >
+                    Sample Management
+                    <svg className="ml-2 h-5 w-5 text-gray-500" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clipRule="evenodd" />
+                    </svg>
+                  </button>
+                  {isOpen && (
+                    <div className="absolute left-0 mt-2 w-56 bg-white shadow-md rounded-lg z-10">
+                      <Link to="/administrasi-dashboard" className="block px-4 py-2 text-gray-700 hover:bg-gray-100">Dashboard</Link>
+                      <Link to="/search-sample" className="block px-4 py-2 text-gray-700 hover:bg-gray-100">Search Sample</Link>
+                    </div>
+                  )}
+                </div>
+              </div>
+        
         <h1 className="text-2xl font-bold mb-6">Approve Samples</h1>
         <p>Pilih Tanggal Pemeriksaan:</p>
 

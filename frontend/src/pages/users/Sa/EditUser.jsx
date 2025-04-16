@@ -137,7 +137,7 @@ const EditUser = () => {
 
   return (
     <div className="max-w-md mx-auto p-6 bg-white shadow-md rounded-md">
-            {/* User Management Dropdown (Top-Left) */}
+            {/* Dropdown (Top-Left) */}
             <div className="fixed top-0 left-0 p-4">
         <div className="relative">
           <button

@@ -5,14 +5,15 @@ SA
 [x] Add search user function in edit user
 [x] Add dropdown menu in edit user
 Administrasi
-[] Add dropdown menu in approve sample
-[] Add dropdown menu in search sample
+[x] Add dropdown menu in approve sample
+[x] Add dropdown menu in search sample
 Analis
-[] Add dropdown menu in result entry
-[] Fix sample detail in result entry, Faskes still not
+[x] Add dropdown menu in result entry
+[x] Fix sample detail in result entry, Faskes still not
    showing
 Faskes
 [] Add faskes report
+[] Make sure the result are only for that account i.e sentBy   are correct
 Konsulen
 [] Fix back button or update into dropdown in all page
 
