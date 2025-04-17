@@ -11,7 +11,7 @@ const DashboardSA = () => {
   const { user } = useContext(UserContext);
   const [totalUsers, setTotalUsers] = useState(0);
   const [samples, setSamples] = useState([]);
-  const [isOpen, setIsOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
 
   useEffect(() => {
     const fetchTotalUsers = async () => {
@@ -40,12 +40,20 @@ const DashboardSA = () => {
     fetchSamples();
   }, []);
 
+  const openNav = () => {
+    setNavOpen(true);
+  };
+
+  const closeNav = () => {
+    setNavOpen(false);
+  };
+
   const chartData = {
     labels: ['Total Users'],
     datasets: [
       {
         label: 'Total Users',
-        data: [totalUsers], // Menggunakan totalUsers yang diambil dari database
+        data: [totalUsers],
         backgroundColor: 'rgba(75, 192, 192, 0.6)',
         borderColor: 'rgba(75, 192, 192, 1)',
         borderWidth: 1,
@@ -54,50 +62,68 @@ const DashboardSA = () => {
   };
 
   return (
-    <div className="container mx-auto p-6">
-      {/* Dashboard Header */}
-      <div className="bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-lg rounded-lg p-6 mb-6">
-        <h1 className="text-3xl font-bold">Dashboard System Admin</h1>
-        <p className="text-lg">Selamat datang, {user.nama}!</p>
-      </div>
+    <div className={`transition-all duration-300 ${navOpen ? 'bg-white bg-opacity-40' : 'bg-white'}`}>
+      {/* Burger Icon */}
+      <button
+        onClick={openNav}
+        className="fixed z-50 p-2 top-4 left-4 text-gray-700 hover:text-gray-900"
+      >
+        <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
 
-      {/* Menu Dropdown */}
-      <div className="relative mb-6">
-        <button
-          className="bg-white shadow-md rounded-lg px-4 py-2 flex items-center justify-between w-56 text-gray-700 font-semibold hover:bg-gray-100"
-          onClick={() => setIsOpen(!isOpen)}
+      {/* Side Navigation */}
+      <div 
+        id="mySidenav"
+        className={`fixed h-full top-0 left-0 bg-white shadow-lg overflow-x-hidden transition-all duration-300 z-40
+          ${navOpen ? 'w-64' : 'w-0'}`}
+      >
+        <button 
+          onClick={closeNav}
+          className="absolute top-2 right-4 text-gray-500 hover:text-gray-700 text-3xl"
         >
-          User Management
-          <svg className="ml-2 h-5 w-5 text-gray-500" fill="currentColor" viewBox="0 0 20 20">
-            <path fillRule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clipRule="evenodd" />
-          </svg>
+          &times;
         </button>
-        {isOpen && (
-          <div className="absolute left-0 mt-2 w-56 bg-white shadow-md rounded-lg z-10">
-            <Link to="/register" className="block px-4 py-2 text-gray-700 hover:bg-gray-100">Register User</Link>
-            <Link to="/edit-user" className="block px-4 py-2 text-gray-700 hover:bg-gray-100">Edit User</Link>
-            <Link to="/role" className="block px-4 py-2 text-gray-700 hover:bg-gray-100">Login as role</Link>
-
+        <div className="p-4 pt-16">
+          <div className="space-y-2">
+            <Link to="/register" className="block py-2 px-3 hover:bg-gray-100 rounded">Register User</Link>
+            <Link to="/edit-user" className="block py-2 px-3 hover:bg-gray-100 rounded">Edit User</Link>
+            <Link to="/role" className="block py-2 px-3 hover:bg-gray-100 rounded">Login As Role</Link>
           </div>
-        )}
-      </div>
-
-      {/* Statistics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white shadow-lg rounded-lg p-6 text-center border-l-4 border-blue-500">
-          <h5 className="text-lg font-semibold">Total Users</h5>
-          <p className="text-3xl font-bold text-blue-500">{totalUsers}</p> 
-        </div>
-        <div className="bg-white shadow-lg rounded-lg p-6 text-center border-l-4 border-green-500">
-          <h5 className="text-lg font-semibold">Total Samples This Month</h5>
-          <p className="text-3xl font-bold text-green-500">{samples.length}</p>
         </div>
       </div>
 
-      {/* Chart */}
-      <div className="mt-8 bg-white shadow-lg rounded-lg p-6">
-        <h2 className="text-xl font-semibold mb-4">User Statistics</h2>
-        <Bar data={chartData} />
+      {/* Main Content */}
+      <div 
+        id="main"
+        className={`min-h-screen transition-all duration-300 ${navOpen ? 'ml-64' : 'ml-0'}`}
+      >
+        <div className="container mx-auto p-6">
+          {/* Dashboard Header */}
+          <div className="bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-lg rounded-lg p-6 mb-6">
+            <h1 className="text-3xl font-bold">Dashboard System Admin</h1>
+            <p className="text-lg">Selamat datang, {user.nama}!</p>
+          </div>
+
+          {/* Statistics Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="bg-white shadow-lg rounded-lg p-6 text-center border-l-4 border-blue-500">
+              <h5 className="text-lg font-semibold">Total Users</h5>
+              <p className="text-3xl font-bold text-blue-500">{totalUsers}</p> 
+            </div>
+            <div className="bg-white shadow-lg rounded-lg p-6 text-center border-l-4 border-green-500">
+              <h5 className="text-lg font-semibold">Total Samples This Month</h5>
+              <p className="text-3xl font-bold text-green-500">{samples.length}</p>
+            </div>
+          </div>
+
+          {/* Chart */}
+          <div className="mt-8 bg-white shadow-lg rounded-lg p-6">
+            <h2 className="text-xl font-semibold mb-4">User Statistics</h2>
+            <Bar data={chartData} />
+          </div>
+        </div>
       </div>
     </div>
   );
