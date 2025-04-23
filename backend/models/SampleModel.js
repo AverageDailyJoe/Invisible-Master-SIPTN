@@ -1,103 +1,111 @@
 import mongoose from "mongoose";
 
 // Creating post schema using Mongoose Schema class
-const SampleSchema = new mongoose.Schema({
+const SampleSchema = new mongoose.Schema(
+  {
     user: {
-        type: mongoose.Schema.Types.ObjectId,
-        required: true,
-        ref: "User"
+      type: mongoose.Schema.Types.ObjectId,
+      required: true,
+      ref: "User",
     },
     mrn: {
-        type: String,
-        required: true, 
-        unique: true
+      type: String,
+      required: true,
+      unique: true,
     },
     exmrn: {
-        type: String,
-        required: true
+      type: String,
+      required: true,
     },
     labNumber: {
-        type: String,
-        required: false
+      type: String,
+      required: false,
     },
     namaBayi: {
-        type: String,
-        required: true,
+      type: String,
+      required: true,
     },
     tanggalLahir: {
-        type: Date,
-        required: true,
+      type: Date,
+      required: true,
     },
     tanggalPemeriksaan: {
-        type: Date  ,
-        required: true,
+      type: Date,
+      required: true,
     },
     jenisKelamin: {
-        type: String,
-        enum: ["Laki-laki", "Perempuan"],
-        required: true,
+      type: String,
+      enum: ["Laki-laki", "Perempuan"],
+      required: true,
     },
     namaOrangTua: {
-        type: String,
-        required: true,
+      type: String,
+      required: true,
     },
     nikOrangTua: {
-        type: String,
-        required: true,
+      type: String,
+      required: true,
     },
     Phone: {
-        type: String,
-        required: true,
+      type: String,
+      required: true,
     },
     Jaminan: {
-        type: String,
-        enum: ["JKN", "Pribadi"],
-        required: true,
+      type: String,
+      enum: ["JKN", "Pribadi"],
+      required: true,
     },
     asalFaskes: {
-        type: String,
-        required: false,
+      type: String,
+      required: false,
     },
     Pemeriksaan: {
-        type: String,
-        required: true,
+      type: String,
+      required: true,
     },
     hasilPemeriksaan: {
-        type: String,
-        required: false,
+      type: String,
+      required: false,
     },
     scheduleDate: {
-        type: Date,
-        required: false,  
+      type: Date,
+      required: false,
+    },
+    scheduledAt: {
+      type: Date,
+      required: false,
     },
     scheduledSlot: {
-        type: String,
-        required: false,  
+      type: String,
+      required: false,
     },
     authorizedBy: {
-        type: String,
-        required: false,
+      type: String,
+      required: false,
     },
     approvedBy: {
-        type: String,
-        required: false,
+      type: String,
+      required: false,
     },
     rejectedBy: {
-        type: String,
-        required: false,
+      type: String,
+      required: false,
     },
     sentBy: {
-        type: String,
-        required: false,
+      type: String,
+      required: false,
     },
     sentAt: {
-        type: Date,
-        required: false,   
-    }
-}, { timestamps: true })
+      type: Date,
+      required: false,
+    },
+  },
+  { timestamps: true }
+);
 
+SampleSchema.index({ scheduledAt: 1 });
 
 // Creating a model from schema
-const Sample = mongoose.model("Sample", SampleSchema)
+const Sample = mongoose.model("Sample", SampleSchema);
 
-export default Sample
+export default Sample;

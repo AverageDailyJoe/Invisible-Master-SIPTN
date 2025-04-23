@@ -239,6 +239,21 @@ const searchSampleByExmrn = async (exmrn) => {
   }
 };
 
+const searchSampleByMrn = async (mrn) => {
+  try {
+    const response = await axios.get(`/api/samples/search/mrn/${mrn}`, { // Added leading slash
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem("token")}`,
+      }
+    });
+    return response.data;
+  } catch (error) {
+    console.error("Error:", error.response?.data || error.message);
+    throw error.response?.data || error.message;
+  }
+};
+
+
 const getUserSamplesByDate = async (startDate, endDate) => {
   try {
     // Get current user from localStorage
@@ -260,4 +275,4 @@ const getUserSamplesByDate = async (startDate, endDate) => {
   }
 };
 
-export { getSamples, getUserSamples, approvisasiSamples, createSamples, getSamplesReport, getFilteredSamples, otorisasiSamples, addSamplesResult, kirimSamples, searchSampleByExmrn, getUserSamplesByDate, getUserSamplesReport, rejectSamples };
+export { getSamples, getUserSamples, approvisasiSamples, createSamples, getSamplesReport, getFilteredSamples, otorisasiSamples, addSamplesResult, kirimSamples, searchSampleByExmrn, getUserSamplesByDate, getUserSamplesReport, rejectSamples, searchSampleByMrn };

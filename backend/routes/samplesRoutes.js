@@ -8,9 +8,11 @@ import {
   addSamplesResult,
   scheduleSample,
   getSampleByExmrn,
+  getSampleByMrn,
   
 } from "../controllers/samplesController.js";
 import auth from "../middlewares/auth.js";
+import { newScheduleSamples } from "../controllers/newSchedule.js";
 
 // Creating an instance of Express router
 const router = express.Router();
@@ -24,9 +26,12 @@ router.get("/user", auth, getUserSamples);
 // Add new sample route
 router.post("/", auth, addSamples);
 
-// Report Route
+// Search Route
 
 router.get('/search/:exmrn', auth, getSampleByExmrn);
+
+router.get('/search/mrn/:mrn', auth, getSampleByMrn);
+
 
 // Delete sample route
 router.delete("/:id", auth, deleteSamples);
@@ -37,6 +42,8 @@ router.put("/:id", auth, updateSamples);
 // Authorize sample route
 router.patch('/:id/result', auth, addSamplesResult); // Specific result endpoint
 
-router.post("/", auth, scheduleSample);
+router.post("/oldSchedule", auth, scheduleSample);
+
+router.post("/schedule", auth, newScheduleSamples)
 
 export { router as sampleRoutes };

@@ -117,20 +117,32 @@ const deleteSamples = async (req, res) => {
 
 const kirimSamples = async (req, res) => {
   try {
-    // Use findOneAndUpdate with { new: true } to return updated document
-    const sample = await Sample.findOneAndUpdate(
-      { mrn: req.params.mrn },
-      { sentBy: req.body.sentBy },
-      { new: true } // <-- THIS IS CRUCIAL
-    );
+    const { mrn } = req.params;
+    const { sentBy } = req.body;
 
+    const sample = await Sample.findOne({ mrn });
     if (!sample) {
       return res.status(404).json({ error: "Sample tidak ditemukan" });
     }
 
+    // Get the last scheduled sample to determine next slot
+    const lastScheduledSample = await Sample.findOne({
+      scheduledAt: { $exists: true }
+    }).sort({ scheduledAt: -1 });
+
+    // Calculate scheduled time
+    const scheduledAt = calculateSchedule(lastScheduledSample);
+
+    // Update sample
+    sample.sentBy = sentBy;
+    sample.scheduledAt = scheduledAt;
+    sample.status = 'scheduled';
+    await sample.save();
+
     res.status(200).json({
-      message: "Sample berhasil dikirim",
-      sample, // Now contains updated document
+      success: true,
+      message: "Sample berhasil dikirim dan dijadwalkan",
+      sample,
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -730,6 +742,19 @@ const getSampleByExmrn = async (req, res) => {
   }
 };
 
+const getSampleByMrn = async (req, res) => {
+  try {
+    const sample = await Sample.findOne({ mrn: req.params.mrn })
+    .populate('user', 'faskes');
+    if (!sample) {
+      return res.status(404).json({ message: "Sample not found" });
+    }
+    res.status(200).json(sample);
+  } catch (error) {
+    res.status(500).json({ message: "Server error", error: error.message });
+  }
+};
+
 // Backend controller (Node.js/Express)
 const getUserSamplesByDate = async (req, res) => {
   try {
@@ -747,4 +772,4 @@ const getUserSamplesByDate = async (req, res) => {
   }
 };
 
-export { getSamples, getUserSamples, addSamples, deleteSamples, updateSamples, otorisasiSamples, addSamplesResult, generateEXMRN, generateRandomNumber, scheduleSample1,  getReportSamples, approveSamples, updateAuthorize, getSampleById, scheduleSample, approvisasiSamples, kirimSamples, getSampleByExmrn, getUserSamplesByDate, getUserReportSamples, rejectSamples };
+export { getSamples, getUserSamples, addSamples, deleteSamples, updateSamples, otorisasiSamples, addSamplesResult, generateEXMRN, generateRandomNumber, scheduleSample1,  getReportSamples, approveSamples, updateAuthorize, getSampleById, scheduleSample, approvisasiSamples, kirimSamples, getSampleByExmrn, getUserSamplesByDate, getUserReportSamples, rejectSamples, getSampleByMrn };

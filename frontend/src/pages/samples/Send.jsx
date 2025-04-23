@@ -1,212 +1,357 @@
-import React, { useState, useContext } from 'react';
-import { Link } from 'react-router-dom';
-import { getSamplesReport, kirimSamples } from '../../controllers/samplesController';
-import { UserContext } from '../../contexts/UserContext';
+import React, { useState, useContext, useEffect } from "react";
+import { SampleContext } from "../../contexts/SampleContext";
+import { Link } from "react-router-dom";
+import {
+  searchSampleByMrn,
+  kirimSamples,
+} from "../../controllers/samplesController";
+import { UserContext } from "../../contexts/UserContext";
 
 const Send = () => {
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [sendData, setSendData] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const { setSamples } = useContext(SampleContext);
+  const [searchMrn, setSearchMrn] = useState("");
+  const [selectedSample, setSelectedSample] = useState(null);
+  const [navOpen, setNavOpen] = useState(false);
   const [isConfirmationOpen, setIsConfirmationOpen] = useState(false);
-  const [success, setSuccess] = useState('');
-  const [selectedMrn, setSelectedMrn] = useState(null);
   const { user } = useContext(UserContext);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
   const userFaskes = user?.faskes;
 
-  const handleFilter = async (e) => {
-    e.preventDefault();
-    if (!startDate || !endDate) {
-      return setError('Please select both start and end dates');
+  const handleSearch = async () => {
+    try {
+      if (!searchMrn) {
+        alert("Please enter MRN");
+        return;
+      }
+
+      const foundSample = await searchSampleByMrn(searchMrn);
+      setSelectedSample(foundSample);
+
+      // Jika hasil pemeriksaan sudah ada, set hasilnya
+    } catch (error) {
+      alert(error.message || "Error searching sample");
+      setSelectedSample(null);
     }
-    if (new Date(startDate) > new Date(endDate)) {
-      return setError('Start date must be before end date');
+  };
+
+  useEffect(() => {
+    if (error || success) {
+      const timer = setTimeout(() => {
+        setError("");
+        setSuccess("");
+      }, 5000);
+      return () => clearTimeout(timer);
     }
+  }, [error, success]);
+
+  const handleSend = async () => {
+    if (!selectedSample) return setError("Please select a sample first");
+    if (!userFaskes)
+      return setError(
+        "User authentication failed. Please try logging in again."
+      );
 
     setLoading(true);
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
+    setIsConfirmationOpen(false);
 
     try {
-      const response = await getSamplesReport(startDate, endDate);
+      const response = await kirimSamples({
+        mrn: selectedSample.mrn,
+        sentBy: userFaskes,
+      });
+
       if (response.success) {
-        setSendData(response.data);
-        if (response.data.length === 0) {
-          setError('No data found for the selected date range');
-        }
+        setSuccess(`Sample ${selectedSample.mrn} has been successfully sent!`);
+        setSelectedSample(null);
+        setSearchMrn("");
       } else {
-        throw new Error('Failed to fetch report data');
+        throw new Error(response?.message || "Failed to send sample");
       }
     } catch (err) {
-      console.error('Error fetching data:', err);
-      setError(err.response?.data?.message || 'Error fetching data');
+      console.error("Sending error:", err);
+      setError(
+        err.message ||
+          "An error occurred while sending the sample. Please try again."
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  const openConfirmationDialog = (mrn) => {
-    if (!userFaskes) {
-      setError('User not authenticated');
-      return;
-    }
-    setSelectedMrn(mrn);
+  const openNav = () => {
+    setNavOpen(true);
+  };
+
+  const closeNav = () => {
+    setNavOpen(false);
+  };
+
+  const openConfirmationDialog = () => {
     setIsConfirmationOpen(true);
   };
 
-  /**
-   * Handles sending a sample to the server, given the selected sample ID and the
-   * user's facility ID. If the sample is sent successfully, updates the UI to show
-   * the sample as sent and redirects to the same page with the same date range.
-   *
-   * @function
-   * @private
-   * @returns {undefined}
-   */
-  const handleSend = async () => {
-    if (!selectedMrn) return setError('Sample ID is required');
-    if (!userFaskes) return setError('User not authenticated');
-    
-    setLoading(true);
-    setError('');
-    setSuccess('');
-    setIsConfirmationOpen(false);
-  
-    try {
-      const response = await kirimSamples({ mrn: selectedMrn, sentBy: userFaskes });
-      if (response.success) {
-        setSuccess(`Sample ${selectedMrn} successfully sent`);
-        // Update the local state instead of refreshing the page
-        setSendData(prevData =>
-          prevData.map(item =>
-            item.mrn === selectedMrn ? { ...item, sentBy: userFaskes } : item
-          )
-        );
-      } else {
-        throw new Error(response?.message || 'Authorization failed');
-      }
-    } catch (err) {
-      console.error('Sending error:', err);
-      setError(err.message || 'Failed to Send sample');
-    } finally {
-      setLoading(false);
-      setSelectedMrn(null);
-    }
-  };
-  
   return (
-    <div className="p-6">
-      <div className="bg-white rounded-lg shadow-md p-6">
-        {/* Menu */}
-        <div className="bg-white rounded-lg p-4 mb-4">
-        <div className="flex space-x-4">
-          <Link
-            to="/faskes-dashboard"
-            className="font-calibri px-4 py-2 text-sm font-semibold text-black-700 bg-white-100 rounded-md hover:bg-gray-200 fa-solid fa-arrow-left"
-          >    
-          </Link>
+    <div className="flex items-center justify-center min-h-screen bg-gray-100">
+      {/* Toast Notifications */}
+      {error && (
+        <div className="fixed top-4 right-4 z-50">
+          <div className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded shadow-lg max-w-xs md:max-w-md">
+            <div className="flex justify-between items-start">
+              <div className="flex items-center">
+                <svg
+                  className="h-6 w-6 text-red-500 mr-2"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+                <span className="font-semibold">Error</span>
+              </div>
+              <button
+                onClick={() => setError("")}
+                className="text-red-700 hover:text-red-900"
+              >
+                <svg
+                  className="h-5 w-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+            <p className="mt-1 text-sm">{error}</p>
+          </div>
         </div>
-        </div>
-        
-        <h1 className="text-2xl font-bold mb-6">Kirim Sample</h1>
-        
-        <p>Pilih Tanggal Pemeriksaan:</p>
+      )}
 
-        <form onSubmit={handleFilter} className="flex flex-wrap items-center gap-4 mb-6">
-          <input
-            type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            className="border rounded-md p-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+      {success && (
+        <div className="fixed top-4 right-4 z-50">
+          <div className="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 rounded shadow-lg max-w-xs md:max-w-md">
+            <div className="flex justify-between items-start">
+              <div className="flex items-center">
+                <svg
+                  className="h-6 w-6 text-green-500 mr-2"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M5 13l4 4L19 7"
+                  />
+                </svg>
+                <span className="font-semibold">Success</span>
+              </div>
+              <button
+                onClick={() => setSuccess("")}
+                className="text-green-700 hover:text-green-900"
+              >
+                <svg
+                  className="h-5 w-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+            <p className="mt-1 text-sm">{success}</p>
+          </div>
+        </div>
+      )}
+
+      {/* Burger Icon */}
+      <button
+        onClick={openNav}
+        className="fixed z-50 p-2 top-4 left-4 text-gray-700 hover:text-gray-900"
+      >
+        <svg
+          className="h-6 w-6"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M4 6h16M4 12h16M4 18h16"
           />
-          <span>to</span>
+        </svg>
+      </button>
+
+      {/* Side Navigation */}
+      <div
+        id="mySidenav"
+        className={`fixed h-full top-0 left-0 bg-white shadow-lg overflow-x-hidden transition-all duration-300 z-40
+                        ${navOpen ? "w-64" : "w-0"}`}
+      >
+        <button
+          onClick={closeNav}
+          className="absolute top-2 right-4 text-gray-500 hover:text-gray-700 text-3xl"
+        >
+          &times;
+        </button>
+        <div className="p-4 pt-16">
+          <div className="space-y-2">
+            <Link
+              to="/faskes-dashboard"
+              className="block py-2 px-3 hover:bg-gray-100 rounded"
+            >
+              Dashboard
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      <div className="result-page p-4 bg-white shadow-md rounded-lg w-full max-w-5xl">
+        <h1 className="text-2xl font-bold mb-4">Send Samples</h1>
+
+        {/* Search Section */}
+        <label className="block mb-2">Insert Sample MRN:</label>
+        <div className="flex gap-2 mb-4">
           <input
-            type="date"
-            value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
-            className="border rounded-md p-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            type="text"
+            className="border p-1 rounded w-2/3"
+            placeholder="Masukkan MRN"
+            value={searchMrn}
+            onChange={(e) => setSearchMrn(e.target.value)}
           />
           <button
-            type="submit"
-            disabled={loading}
-            className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50"
+            className="bg-blue-500 text-white p-1 rounded hover:bg-blue-600"
+            onClick={handleSearch}
           >
-            {loading ? 'Loading...' : 'Filter'}
+            Cari
           </button>
-        </form>
+        </div>
 
-        {error && (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-            {error}
+        {/* Sample Details */}
+        {selectedSample && (
+          <div className="border p-3 rounded mb-4 text-left">
+            <h2 className="text-lg font-semibold mb-2">Sample Detail</h2>
+            <div className="grid grid-cols-5 gap-2">
+              <div className="col-span-2 font-semibold">MRN</div>
+              <div className="col-span-3">{selectedSample.mrn}</div>
+
+              <div className="col-span-2 font-semibold">Nama Pasien</div>
+              <div className="col-span-3">{selectedSample.namaBayi}</div>
+
+              <div className="col-span-2 font-semibold">Jenis Kelamin</div>
+              <div className="col-span-3">{selectedSample.jenisKelamin}</div>
+
+              <div className="col-span-2 font-semibold">Tanggal Lahir</div>
+              <div className="col-span-3">
+                {new Date(selectedSample.tanggalLahir).toLocaleDateString()}
+              </div>
+              <div className="col-span-2 font-semibold">
+  Jadwal Pemeriksaan</div>
+
+     <div className="col-span-3">
+
+{selectedSample.scheduledAt ? 
+    new Date(selectedSample.scheduledAt).toLocaleString('id-ID', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    }) : 
+    'Belum dijadwalkan'}
+</div>
+
+            </div>
+
+            <button
+              className={`p-1 rounded-md w-full transition duration-200 ${
+                selectedSample.sentBy
+                  ? "bg-gray-400 cursor-not-allowed text-gray-600"
+                  : "bg-blue-500 hover:bg-blue-600 text-white"
+              }`}
+              onClick={openConfirmationDialog}
+              disabled={selectedSample.sentBy || loading}
+            >
+              {selectedSample.sentBy ? "Already Sent" : "Send Sample"}
+            </button>
           </div>
         )}
-        {success && (
-          <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
-            {success}
-          </div>
-        )}
-        
-        {/* Confirmation Dialog */}
+
         {isConfirmationOpen && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
             <div className="bg-white p-6 rounded-lg shadow-lg">
               <h2 className="text-lg font-semibold mb-4">Konfirmasi</h2>
-              <p>Apakah Anda yakin ingin mengirim sample {selectedMrn}?</p>
+              <p>Apakah anda yakin ingin mengirim sample ini?</p>
               <div className="flex gap-2 mt-4">
                 <button
-                  className="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600"
+                  className={`flex items-center justify-center bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600 min-w-[80px] ${
+                    loading ? "opacity-75 cursor-not-allowed" : ""
+                  }`}
                   onClick={handleSend}
+                  disabled={loading}
                 >
-                  Ya
+                  {loading ? (
+                    <>
+                      <svg
+                        className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        ></circle>
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        ></path>
+                      </svg>
+                      Processing...
+                    </>
+                  ) : (
+                    "Ya"
+                  )}
                 </button>
                 <button
                   className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600"
                   onClick={() => setIsConfirmationOpen(false)}
+                  disabled={loading}
                 >
                   Tidak
                 </button>
               </div>
             </div>
-          </div>
-        )}
-
-        {loading ? (
-          <div className="text-center py-4">Loading...</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full border-collapse">
-              <thead>
-                <tr className="bg-gray-100">
-                  <th className="border px-4 py-2 text-left">MRN</th>
-                  <th className="border px-4 py-2 text-left">Nama Bayi</th>
-                  <th className="border px-4 py-2 text-left">Dikirim oleh</th>
-                  <th className="border px-4 py-2 text-left">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sendData.map((row) => (
-                  <tr key={row.mrn} className="hover:bg-gray-50">
-                    <td className='border px-4 py-2'>{row.mrn}</td>
-                    <td className="border px-4 py-2">{row.namaBayi}</td>
-                    <td className="border px-4 py-2">{row.sentBy || 'Belum dikirim'}</td>
-                    <td className="border px-4 py-2">
-                    {row.sentBy ? (
-                      <span className="text-green-500">Sudah dikirim</span>
-                    ) : (
-                      <button
-                        onClick={() => openConfirmationDialog(row.mrn)}
-                        className="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition-colors disabled:opacity-50"
-                        disabled={loading}
-                      >
-                        {loading ? 'Processing...' : 'Kirim'}
-                      </button>
-                    )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           </div>
         )}
       </div>
