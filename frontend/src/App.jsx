@@ -21,6 +21,7 @@ import UserManagement from "./pages/users/Sa/UserManagement";
 import EditUser from "./pages/users/Sa/EditUser";
 import GateSA from "./pages/users/GateSA";
 import Search from "./pages/samples/Search";
+import ListSamFask from "./pages/samples/ListSamFask";
 
 import AuthRoutes from "./Routes/AuthRoutes";
 import GuestRoutes from "./Routes/GuestRoutes";
@@ -54,6 +55,7 @@ const App = () => {
             <Route path="edit-user" element={<EditUser />} />
             <Route path="authorize" element={<Authorize />} />
             <Route path="search-sample" element={<Search />} />
+            <Route path="my-sample" element={<ListSamFask/>} />
             {/*<Route path="konsulen-report" element={<KonsulenReport />} /> */}
           </Route>
 

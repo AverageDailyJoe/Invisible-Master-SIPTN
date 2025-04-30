@@ -65,12 +65,28 @@ const Send = () => {
         sentBy: userFaskes,
       });
 
-      if (response.success) {
-        setSuccess(`Sample ${selectedSample.mrn} has been successfully sent!`);
-        setSelectedSample(null);
-        setSearchMrn("");
-      } else {
-        throw new Error(response?.message || "Failed to send sample");
+      // In your success handling
+      {
+        /*if (response.success) {
+  setSuccess(`Sample ${selectedSample.mrn} scheduled for ${
+    new Date(response.scheduledTime).toLocaleString('id-ID', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  }`);
+  setSelectedSample(null);
+  setSearchMrn("");
+}
+*/
+      }
+      {
+        if (response.success) {
+          setSuccess(`Sample ${selectedSample.mrn} successfuly scheduled`);
+        }
       }
     } catch (err) {
       console.error("Sending error:", err);
@@ -226,6 +242,30 @@ const Send = () => {
             >
               Dashboard
             </Link>
+            <Link
+              to="/register-samples"
+              className="block py-2 px-3 hover:bg-gray-100 rounded"
+            >
+              Register Samples
+            </Link>
+            <Link
+              to="/my-sample"
+              className="block py-2 px-3 hover:bg-gray-100 rounded"
+            >
+              List Sample
+            </Link>
+            <Link
+              to="/faskes-result"
+              className="block py-2 px-3 hover:bg-gray-100 rounded"
+            >
+              Result Sample
+            </Link>
+            <Link
+              to="/faskes-report"
+              className="block py-2 px-3 hover:bg-gray-100 rounded"
+            >
+              Rekap Laporan
+            </Link>
           </div>
         </div>
       </div>
@@ -269,23 +309,23 @@ const Send = () => {
               <div className="col-span-3">
                 {new Date(selectedSample.tanggalLahir).toLocaleDateString()}
               </div>
-              <div className="col-span-2 font-semibold">
-  Jadwal Pemeriksaan</div>
+              <div className="col-span-2 font-semibold">Jadwal Pemeriksaan</div>
 
-     <div className="col-span-3">
-
-{selectedSample.scheduledAt ? 
-    new Date(selectedSample.scheduledAt).toLocaleString('id-ID', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    }) : 
-    'Belum dijadwalkan'}
-</div>
-
+              <div className="col-span-3">
+                {selectedSample.scheduledAt
+                  ? new Date(selectedSample.scheduledAt).toLocaleString(
+                      "id-ID",
+                      {
+                        weekday: "long",
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      }
+                    )
+                  : "Belum dijadwalkan"}
+              </div>
             </div>
 
             <button
@@ -297,7 +337,7 @@ const Send = () => {
               onClick={openConfirmationDialog}
               disabled={selectedSample.sentBy || loading}
             >
-              {selectedSample.sentBy ? "Already Sent" : "Send Sample"}
+              {selectedSample.sentBy ? "Sudah dikirim" : "Send Sample"}
             </button>
           </div>
         )}

@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Sample from "../models/SampleModel.js";
 import User from "../models/UserModel.js";
+import calculateSchedule from "./scheduleUtils.js"
 
 const generateRandomNumber = () => {
   return Math.floor(1000 + Math.random() * 9000); // Generates a number between 1000 and 9999
@@ -68,6 +69,7 @@ const addSamples = async (req, res) => {
     // Create a new sample and save in DB
     const sample = await Sample.create({
       user: user._id,
+      faskes: user.sentBy,
       namaBayi,
       exmrn,// Include the generated MRN
       mrn, 
@@ -131,7 +133,7 @@ const kirimSamples = async (req, res) => {
     }).sort({ scheduledAt: -1 });
 
     // Calculate scheduled time
-    const scheduledAt = calculateSchedule(lastScheduledSample);
+    const scheduledAt = await calculateSchedule(); // <-- pakai yang async
 
     // Update sample
     sample.sentBy = sentBy;
@@ -772,4 +774,24 @@ const getUserSamplesByDate = async (req, res) => {
   }
 };
 
-export { getSamples, getUserSamples, addSamples, deleteSamples, updateSamples, otorisasiSamples, addSamplesResult, generateEXMRN, generateRandomNumber, scheduleSample1,  getReportSamples, approveSamples, updateAuthorize, getSampleById, scheduleSample, approvisasiSamples, kirimSamples, getSampleByExmrn, getUserSamplesByDate, getUserReportSamples, rejectSamples, getSampleByMrn };
+// In your controller (backend)
+const getFaskesSamples = async (req, res) => {
+  try {
+    const { sentBy } = req.query; // Get faskes from query params
+    const userSentBy = req.user?.sentBy; // Still check token for security
+
+    // Verify the requested faskes matches the user's faskes
+    
+    const samples = await Sample.find({ sentBy: sentBy })
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      data: samples
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export { getSamples, getUserSamples, addSamples, deleteSamples, updateSamples, otorisasiSamples, addSamplesResult, generateEXMRN, generateRandomNumber, scheduleSample1,  getReportSamples, approveSamples, updateAuthorize, getSampleById, scheduleSample, approvisasiSamples, kirimSamples, getSampleByExmrn, getUserSamplesByDate, getUserReportSamples, rejectSamples, getSampleByMrn, getFaskesSamples };

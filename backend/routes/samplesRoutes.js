@@ -9,7 +9,8 @@ import {
   scheduleSample,
   getSampleByExmrn,
   getSampleByMrn,
-  
+  getFaskesSamples
+
 } from "../controllers/samplesController.js";
 import auth from "../middlewares/auth.js";
 import { newScheduleSamples } from "../controllers/newSchedule.js";
@@ -38,6 +39,9 @@ router.delete("/:id", auth, deleteSamples);
 
 // Update sample route
 router.put("/:id", auth, updateSamples);
+
+// Faskes sample route
+router.get("/facility-samples", auth, getFaskesSamples);
 
 // Authorize sample route
 router.patch('/:id/result', auth, addSamplesResult); // Specific result endpoint

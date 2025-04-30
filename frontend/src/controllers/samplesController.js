@@ -88,6 +88,7 @@ const createSamples = async (formData) => {
   }
 };
 
+// controllers/samplesController.js (frontend)
 const kirimSamples = async ({ mrn, sentBy }) => {
   try {
     const response = await axios.put(
@@ -102,7 +103,11 @@ const kirimSamples = async ({ mrn, sentBy }) => {
     );
     return response.data;
   } catch (error) {
-    console.error("Error saat mengirim sampel:", error.response?.data || error.message);
+    console.error("Error sending sample:", {
+      message: error.message,
+      response: error.response?.data,
+      config: error.config
+    });
     throw error.response?.data || error.message;
   }
 };
@@ -272,6 +277,21 @@ const getUserSamplesByDate = async (startDate, endDate) => {
     return response.data;
   } catch (error) {
     throw error;
+  }
+};
+
+// In samplesController.js (frontend)
+export const getFacilitySamples = async (faskes) => {
+  try {
+    const response = await axios.get(`/api/samples/facility-samples?faskes=${encodeURIComponent(faskes)}`, {
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem('token')}`
+      }
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching facility samples:', error);
+    throw error.response?.data || error.message;
   }
 };
 

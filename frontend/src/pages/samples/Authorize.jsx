@@ -12,10 +12,10 @@ const Authorize = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [expandedRows, setExpandedRows] = useState([]);
   const { user } = useContext(UserContext);
-  const userEmail = user?.email;
+  const userEmail = user?.nama;
 
-  // Parse URL parameters on component mount
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const startDateParam = params.get('startDate');
@@ -24,7 +24,6 @@ const Authorize = () => {
     if (startDateParam) setStartDate(startDateParam);
     if (endDateParam) setEndDate(endDateParam);
     
-    // If both dates exist in URL, automatically fetch data
     if (startDateParam && endDateParam) {
       fetchData(startDateParam, endDateParam);
     }
@@ -41,6 +40,7 @@ const Authorize = () => {
       const response = await getSamplesReport(start, end);
       if (response.success) {
         setAuthorizeData(response.data);
+        setExpandedRows([]); // Reset expanded rows when new data loads
         if (response.data.length === 0) {
           setError('Tidak ada data ditemukan untuk rentang tanggal ini.');
         }
@@ -64,63 +64,50 @@ const Authorize = () => {
       return setError('Tanggal mulai harus sebelum tanggal akhir.');
     }
 
-    // Update URL parameters
     const params = new URLSearchParams();
     params.set('startDate', startDate);
     params.set('endDate', endDate);
     navigate(`${location.pathname}?${params.toString()}`);
     
-    // Fetch data
     fetchData(startDate, endDate);
   };
 
   const handleAuthorize = async (mrn) => {
     if (!mrn) return setError('ID Sampel diperlukan.');
-    if (!userEmail) return setError('User  tidak terautentikasi.');
+    if (!userEmail) return setError('User tidak terautentikasi.');
 
     setLoading(true);
     setError('');
     setSuccess('');
 
     try {
-        const response = await otorisasiSamples({ mrn, authorizedBy: userEmail });
-        console.log('Response:', response); // Log the response for debugging
-
-        // Check if the response has a message indicating success
-        if (response.message && response.message.includes('berhasil diotorisasi')) {
-            setSuccess(`Sampel ${mrn} berhasil diotorisasi.`);
-            
-            // Update the current URL with a timestamp parameter to force a refresh
-            const params = new URLSearchParams(location.search);
-            params.set('t', Date.now()); // Add timestamp to force refresh
-            
-            // Perform a full page reload after a brief delay to show success message
-            setTimeout(() => {
-                window.location.href = `${location.pathname}?${params.toString()}`;
-            }, 1000);
-        } else {
-            // Handle the case where the message indicates failure
-            throw new Error(response.message || 'Gagal melakukan otorisasi.');
-        }
+      const response = await otorisasiSamples({ mrn, authorizedBy: userEmail });
+      if (response.message && response.message.includes('berhasil diotorisasi')) {
+        setSuccess(`Sampel ${mrn} berhasil diotorisasi.`);
+        fetchData(startDate, endDate); // Refresh data instead of page reload
+      } else {
+        throw new Error(response.message || 'Gagal melakukan otorisasi.');
+      }
     } catch (err) {
-        console.error('Authorization error:', err);
-        setError(err.message || 'Gagal mengotorisasi sampel.');
+      console.error('Authorization error:', err);
+      setError(err.message || 'Gagal mengotorisasi sampel.');
     } finally {
-        setLoading(false);
+      setLoading(false);
     }
-};
+  };
 
-  // Function to manually refresh data without changing the URL
-  const refreshData = () => {
-    if (startDate && endDate) {
-      fetchData(startDate, endDate);
-    }
+  const toggleRow = (mrn) => {
+    setExpandedRows(prev => 
+      prev.includes(mrn) 
+        ? prev.filter(id => id !== mrn) 
+        : [...prev, mrn]
+    );
   };
 
   return (
     <div className="p-6">
       <div className="bg-white rounded-lg shadow-md p-6">
-      <div className="flex space-x-4">
+        <div className="flex space-x-4">
           <Link
             to="/konsulen-dashboard"
             className="font-calibri px-4 py-2 text-sm font-semibold text-black-700 bg-white-100 rounded-md hover:bg-gray-200 fa-solid fa-arrow-left"
@@ -129,37 +116,33 @@ const Authorize = () => {
         </div>
         <h1 className="text-2xl font-bold mb-6">Otorisasi Hasil Pemeriksaan</h1>
         
-        <div className="flex justify-between items-center mb-4">
-          <p>Pilih Tanggal Pemeriksaan:</p>
-          <button
-            onClick={refreshData}
-            className="bg-gray-200 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-300 transition-colors"
-            type="button"
-          >
-            <span className="mr-1">↻</span> Refresh Data
-          </button>
-        </div>
-
         <form onSubmit={handleFilter} className="flex flex-wrap items-center gap-4 mb-6">
-          <input
-            type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            className="border rounded-md p-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-          />
-          <span>to</span>
-          <input
-            type="date"
-            value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
-            className="border rounded-md p-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-          />
+          <div className="flex items-center gap-2">
+            <label>Dari:</label>
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="border rounded-md p-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+          
+          <div className="flex items-center gap-2">
+            <label>Sampai:</label>
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="border rounded-md p-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+          
           <button
             type="submit"
             disabled={loading}
             className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50"
           >
-            {loading ? 'Loading...' : 'Filter'}
+            {loading ? 'Memuat...' : 'Filter'}
           </button>
         </form>
 
@@ -168,6 +151,7 @@ const Authorize = () => {
             {error}
           </div>
         )}
+        
         {success && (
           <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
             {success}
@@ -175,65 +159,90 @@ const Authorize = () => {
         )}
 
         {loading ? (
-          <div className="text-center py-4">Loading...</div>
+          <div className="text-center py-4">Memuat data...</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full border-collapse">
-              <thead>
-                <tr className="bg-gray-100">
-                  <th className="border px-4 py-2 text-left">MRN</th>
-                  <th className="border px-4 py-2 text-left">Nama Bayi</th>
-                  <th className="border px-4 py-2 text-left">Jenis Kelamin</th>
-                  <th className="border px-4 py-2 text-left">Tanggal Lahir</th>
-                  <th className="border px-4 py-2 text-left">Tanggal Pemeriksaan</th>
-                  <th className="border px-4 py-2 text-left">Nama Orang Tua</th>
-                  <th className="border px-4 py-2 text-left">Asal Faskes</th>
-                  <th className="border px-4 py-2 text-left">Hasil Pemeriksaan</th>
-                  <th className="border px-4 py-2 text-left">Diapprove oleh</th>
-                  <th className="border px-4 py-2 text-left">Diotorisasi oleh</th>
-                  <th className="border px-4 py-2 text-left">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {authorizeData.map((row) => (
-                  <tr key={row.mrn} className="hover:bg-gray-50">
-                    <td className="border px-4 py-2">{row.mrn}</td>
-                    <td className="border px-4 py-2">{row.namaBayi}</td>
-                    <td className="border px-4 py-2">{row.jenisKelamin}</td>
-                    <td className="border px-4 py-2">{new Date(row.tanggalLahir).toLocaleDateString()}</td>
-                    <td className="border px-4 py-2">{new Date(row.tanggalPemeriksaan).toLocaleDateString()}</td>
-                    <td className="border px-4 py-2">{row.namaOrangTua}</td>
-                    <td className="border px-4 py-2">{row.asalFaskes}</td>
-                    <td className="border px-4 py-2">{row.hasilPemeriksaan}</td>
-                    <td className="border px-4 py-2">{row.approvedBy}</td>
-                    <td className="border px-4 py-2">
-                      {row.authorizedBy ? (
-                        <span className="text-green-500 font-medium">{row.authorizedBy}</span>
-                      ) : (
-                        <span className="text-red-500">Belum diotorisasi</span>
-                      )}
-                    </td>
-                    <td className="border px-4 py-2">
-                      {row.authorizedBy ? (
-                        <span className="bg-gray-200 text-gray-700 px-4 py-2 rounded-md inline-block">Sudah Diotorisasi</span>
-                      ) : (
-                        <button
-                          onClick={() => {
-                            if (window.confirm(`Apakah Anda yakin ingin otorisasi sample ${row.mrn}?`)) {
-                              handleAuthorize(row.mrn);
-                            }
-                          }}
-                          className="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition-colors disabled:opacity-50"
-                          disabled={loading}
-                        >
-                          {loading ? 'Processing...' : 'Otorisasi'}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="space-y-4">
+            {authorizeData.map((row) => (
+              <div key={row.mrn} className="border rounded-lg overflow-hidden">
+                {/* Summary Row */}
+                <div className="grid grid-cols-12 p-4 items-center bg-gray-50 hover:bg-gray-100">
+                  <div className="col-span-3 font-medium">{row.mrn}</div>
+                  <div className="col-span-4">{row.namaBayi}</div>
+                  <div className="col-span-3">
+                    {row.hasilPemeriksaan || 'Belum ada hasil'}
+                  </div>
+                  <div className="col-span-2 flex justify-end space-x-2">
+                    <button 
+                      onClick={() => toggleRow(row.mrn)}
+                      className="text-gray-500 hover:text-gray-700"
+                    >
+                      <svg 
+                        className={`w-5 h-5 transform transition-transform ${expandedRows.includes(row.mrn) ? 'rotate-180' : ''}`}
+                        fill="none" 
+                        viewBox="0 0 24 24" 
+                        stroke="currentColor"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+                    
+                    {row.authorizedBy ? (
+                      <span className="bg-gray-200 text-gray-700 px-3 py-1 rounded text-sm">
+                        Sudah Diotorisasi
+                      </span>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          if (window.confirm(`Otorisasi sample ${row.mrn}?`)) {
+                            handleAuthorize(row.mrn);
+                          }
+                        }}
+                        className="bg-green-600 text-white px-3 py-1 rounded text-sm hover:bg-green-700 disabled:opacity-50"
+                        disabled={loading}
+                      >
+                        Otorisasi
+                      </button>
+                    )}
+                  </div>
+                </div>
+                
+                {/* Expanded Details */}
+                {expandedRows.includes(row.mrn) && (
+                  <div className="p-4 bg-white border-t">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <p className="text-sm text-gray-500">Jenis Kelamin</p>
+                        <p>{row.jenisKelamin}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-gray-500">Tanggal Pemeriksaan</p>
+                        <p>{new Date(row.tanggalPemeriksaan).toLocaleDateString()}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-gray-500">Dikirim oleh</p>
+                        <p>{row.sentBy || '-'}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-gray-500">Diapprove oleh</p>
+                        <p>{row.approvedBy || '-'}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-gray-500">Diotorisasi oleh</p>
+                        <p className={row.authorizedBy ? 'text-green-500' : 'text-red-500'}>
+                          {row.authorizedBy || 'Belum diotorisasi'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+            
+            {authorizeData.length === 0 && !loading && (
+              <div className="text-center py-8 text-gray-500">
+                Tidak ada data yang ditemukan
+              </div>
+            )}
           </div>
         )}
       </div>

@@ -17,13 +17,26 @@ const generateEXMRN = () => {
   return `${prefix}${day}${month}${year}${randomNumber}`; // Return formatted MRN
 };
 
+
 const Create = () => {
   // Use Sample context
   const { samples, setSamples } = useContext(SampleContext);
   const { user } = useContext(UserContext);
   // Use navigate hook
   const navigate = useNavigate();
+  const [navOpen, setNavOpen] = useState(false);
 
+  const openNav = () => {
+    setNavOpen(true);
+  };
+
+  const closeNav = () => {
+    setNavOpen(false);
+  };
+
+  // Loading state
+  const [loading, setLoading] = useState(true);
+  const [todaySamples, setTodaySamples] = useState([]);
   // Error state
   const [error, setError] = useState(null);
 
@@ -110,13 +123,74 @@ const Create = () => {
 
   return (
     <section className="card">
-        <div className="flex space-x-4">
-          <Link
-            to="/faskes-dashboard"
-            className="font-calibri px-4 py-2 text-sm font-semibold text-black-700 bg-white-100 rounded-md hover:bg-gray-200 fa-solid fa-arrow-left"
-          >    
-          </Link>
-        </div>
+       {/* Burger Icon */}
+       <button
+              onClick={openNav}
+              className="fixed z-50 p-2 top-4 left-4 text-gray-700 hover:text-gray-900"
+            >
+              <svg
+                className="h-6 w-6"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 6h16M4 12h16M4 18h16"
+                />
+              </svg>
+            </button>
+      
+            {/* Side Navigation */}
+            <div
+              id="mySidenav"
+              className={`fixed h-full top-0 left-0 bg-white shadow-lg overflow-x-hidden transition-all duration-300 z-40
+                        ${navOpen ? "w-64" : "w-0"}`}
+            >
+              <button
+                onClick={closeNav}
+                className="absolute top-2 right-4 text-gray-500 hover:text-gray-700 text-3xl"
+              >
+                &times;
+              </button>
+              <div className="p-4 pt-16">
+                <div className="space-y-2">
+                  <Link
+                    to="/faskes-dashboard"
+                    className="block py-2 px-3 hover:bg-gray-100 rounded"
+                  >
+                    Dashboard
+                  </Link>
+                  <Link
+                    to="/send-samples"
+                    className="block py-2 px-3 hover:bg-gray-100 rounded"
+                  >
+                    Send Sample
+                  </Link>
+                  <Link
+                    to="/my-sample"
+                    className="block py-2 px-3 hover:bg-gray-100 rounded"
+                  >
+                    List Sample
+                  </Link>
+                  <Link
+                    to="/faskes-result"
+                    className="block py-2 px-3 hover:bg-gray-100 rounded"
+                  >
+                    Result Sample
+                  </Link> 
+                  <Link
+                    to="/faskes-report"
+                    className="block py-2 px-3 hover:bg-gray-100 rounded"
+                  >
+                    Rekap Laporan
+                  </Link>
+                  
+                </div>
+              </div>
+            </div>
 
       <h1 className="title">Daftar Sample Baru</h1>
 

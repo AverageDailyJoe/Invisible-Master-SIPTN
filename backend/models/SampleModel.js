@@ -55,7 +55,7 @@ const SampleSchema = new mongoose.Schema(
       enum: ["JKN", "Pribadi"],
       required: true,
     },
-    asalFaskes: {
+    faskes: {
       type: String,
       required: false,
     },
@@ -97,6 +97,12 @@ const SampleSchema = new mongoose.Schema(
     },
     sentAt: {
       type: Date,
+      required: false,
+    },
+    status: {
+      type: String,
+      enum: ["Telah dijadwalkan", "Telah dikirim, menunggu tiba di laboratorium.", "Telah di approve, sedang dikerjakan.", "Menunggu otorisasi hasil.", "Ditolak, mohon kirim ulang sampel.", "scheduled"],
+      default: "Telah dijadwalkan",
       required: false,
     },
   },

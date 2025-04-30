@@ -1,0 +1,318 @@
+import React, { useState, useEffect, useContext } from "react";
+import { getFacilitySamples } from "../../controllers/samplesController";
+import { UserContext } from "../../contexts/UserContext";
+import { Link } from "react-router-dom";
+
+const ListSamFask = () => {
+  const [samples, setSamples] = useState([]);
+  const [filteredSamples, setFilteredSamples] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const { user } = useContext(UserContext);
+  const [expandedRows, setExpandedRows] = useState([]);
+  const [navOpen, setNavOpen] = useState(false);
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+
+  const openNav = () => {
+    setNavOpen(true);
+  };
+
+  const closeNav = () => {
+    setNavOpen(false);
+  };
+
+  useEffect(() => {
+    const fetchSamples = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        if (!user?.faskes) {
+          throw new Error("Your account is not associated with any facility");
+        }
+
+        const response = await getFacilitySamples(user.faskes);
+
+        if (response.success) {
+          setSamples(response.data);
+        } else {
+          throw new Error(response.message || "Failed to fetch samples");
+        }
+      } catch (err) {
+        console.error("Fetch error:", err);
+        setError(
+          err.response?.data?.error || err.message || "Error loading samples"
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchSamples();
+  }, [user?.faskes]);
+
+  const handleFilter = () => {
+    if (!startDate || !endDate) {
+      setError("Please select both start and end dates");
+      return;
+    }
+
+    if (new Date(startDate) > new Date(endDate)) {
+      setError("Start date must be before end date");
+      return;
+    }
+
+    const filtered = samples.filter((sample) => {
+      const sampleDate = new Date(sample.tanggalPemeriksaan);
+      const start = new Date(startDate);
+      const end = new Date(endDate);
+
+      return sampleDate >= start && sampleDate <= end;
+    });
+
+    setFilteredSamples(filtered);
+
+    if (filtered.length === 0) {
+      setError("No samples found for the selected date range");
+    } else {
+      setError("");
+    }
+  };
+
+  const toggleRow = (mrn) => {
+    setExpandedRows((prev) =>
+      prev.includes(mrn) ? prev.filter((id) => id !== mrn) : [...prev, mrn]
+    );
+  };
+
+  if (!user?.faskes) {
+    return (
+      <div className="p-6">
+        <div className="bg-white rounded-lg shadow-md p-6 text-center">
+          <h2 className="text-xl font-semibold mb-4">Access Restricted</h2>
+          <p>Your account is not associated with any facility.</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6">
+      <div className="bg-white rounded-lg shadow-md p-6">
+        {/* Burger Icon and Side Navigation (keep existing code) */}
+        {/* Burger Icon */}
+
+        <button
+          onClick={openNav}
+          className="fixed z-50 p-2 top-4 left-4 text-gray-700 hover:text-gray-900"
+        >
+          <svg
+            className="h-6 w-6"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M4 6h16M4 12h16M4 18h16"
+            />
+          </svg>
+        </button>
+
+        {/* Side Navigation */}
+
+        <div
+          id="mySidenav"
+          className={`fixed h-full top-0 left-0 bg-white shadow-lg overflow-x-hidden transition-all duration-300 z-40
+
+                ${navOpen ? "w-64" : "w-0"}`}
+        >
+          <button
+            onClick={closeNav}
+            className="absolute top-2 right-4 text-gray-500 hover:text-gray-700 text-3xl"
+          >
+            &times;
+          </button>
+
+          <div className="p-4 pt-16">
+            <div className="space-y-2">
+              <Link
+                to="/faskes-dashboard"
+                className="block py-2 px-3 hover:bg-gray-100 rounded"
+              >
+                Dashboard
+              </Link>
+
+              <Link
+                to="/register-samples"
+                className="block py-2 px-3 hover:bg-gray-100 rounded"
+              >
+                Register Samples
+              </Link>
+
+              <Link
+                to="/send-samples"
+                className="block py-2 px-3 hover:bg-gray-100 rounded"
+              >
+                Send Sample
+              </Link>
+
+              <Link
+                to="/faskes-result"
+                className="block py-2 px-3 hover:bg-gray-100 rounded"
+              >
+                Result Sample
+              </Link>
+
+              <Link
+                to="/faskes-report"
+                className="block py-2 px-3 hover:bg-gray-100 rounded"
+              >
+                Rekap Laporan
+              </Link>
+            </div>
+          </div>
+        </div>
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-2xl font-bold">My Facility Samples</h1>
+          <div className="bg-blue-100 text-blue-800 px-4 py-2 rounded-md">
+            Facility: {user.faskes}
+          </div>
+        </div>
+
+        {/* Date Filter Section */}
+        <div className="mb-6 p-4 bg-gray-50 rounded-lg">
+          <h2 className="text-lg font-semibold mb-3">
+            Filter by Examination Date
+          </h2>
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex items-center gap-2">
+              <label>From:</label>
+              <input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="border rounded-md p-2"
+                max={endDate || undefined}
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <label>To:</label>
+              <input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="border rounded-md p-2"
+                min={startDate || undefined}
+              />
+            </div>
+            <button
+              onClick={handleFilter}
+              className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700"
+              disabled={loading}
+            >
+              Apply Filter
+            </button>
+          </div>
+        </div>
+
+        {error && (
+          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="text-center py-8">Loading samples...</div>
+        ) : (
+          <div className="space-y-4">
+            {filteredSamples.length === 0 && samples.length > 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                {startDate && endDate
+                  ? "No samples found for the selected date range"
+                  : "Please select a date range to view samples"}
+              </div>
+            ) : filteredSamples.length === 0 && samples.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                No samples found for your facility
+              </div>
+            ) : (
+              filteredSamples.map((sample) => (
+                <div
+                  key={sample.mrn}
+                  className="border rounded-lg overflow-hidden"
+                >
+                  <div className="grid grid-cols-12 p-4 items-center bg-gray-50 hover:bg-gray-100">
+                    <div className="col-span-3 font-medium">{sample.mrn}</div>
+                    <div className="col-span-4">{sample.namaBayi}</div>
+                    <div className="col-span-3">
+                      {new Date(sample.tanggalPemeriksaan).toLocaleDateString()}
+                    </div>
+                    <div className="col-span-2 flex justify-end">
+                      <button
+                        onClick={() => toggleRow(sample.mrn)}
+                        className="text-gray-500 hover:text-gray-700"
+                      >
+                        <svg
+                          className={`w-5 h-5 transform transition-transform ${
+                            expandedRows.includes(sample.mrn)
+                              ? "rotate-180"
+                              : ""
+                          }`}
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M19 9l-7 7-7-7"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  {expandedRows.includes(sample.mrn) && (
+                    <div className="p-4 bg-white border-t">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-sm text-gray-500">Tanggal Lahir</p>
+                          <p>
+                            {new Date(sample.tanggalLahir).toLocaleDateString()}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-500">Jenis Kelamin</p>
+                          <p>{sample.jenisKelamin}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-500">Status</p>
+                          <p>{sample.status || "Pending"}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-500">Faskes</p>
+                          <p>{sample.faskes}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-500">Last Updated</p>
+                          <p>{new Date(sample.updatedAt).toLocaleString()}</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default ListSamFask;
