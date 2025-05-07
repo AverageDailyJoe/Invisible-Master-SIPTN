@@ -10,7 +10,7 @@ const UserProvider = ({ children }) => {
     email: localStorage.getItem("email"),
     faskes: localStorage.getItem("faskes"),
     nama: localStorage.getItem("nama"),
-    role: null,
+    role: localStorage.getItem("role"),
     samples: [],
   });
 

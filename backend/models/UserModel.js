@@ -26,7 +26,7 @@ const UserSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      requiered: true,
+      required: true,
     }
   },
   { timestamps: true }

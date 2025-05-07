@@ -25,7 +25,6 @@ const DashboardAnalis = () => {
       {/* Dashboard Header */}
       <div className="bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-lg rounded-lg p-6 mb-6">
         <h1 className="text-3xl font-bold">Dashboard Analis</h1>
-        <p className="text-lg">Selamat datang, {user.nama}!</p>
       </div>
 
       {/* Burger Icon */}

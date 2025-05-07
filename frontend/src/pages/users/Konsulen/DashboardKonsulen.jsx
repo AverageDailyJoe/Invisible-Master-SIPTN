@@ -51,7 +51,6 @@ const DashboardKonsulen = () => {
     <section className="card p-6 bg-white shadow-md rounded-lg">
       <div className="bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-lg rounded-lg p-6 mb-6">
         <h1 className="text-3xl font-bold">Dashboard Konsulen</h1>
-        <p className="text-lg">Selamat datang, {user.nama}!</p>
       </div>  
       <h1 className="title text-2xl font-bold mb-4">Sample Hari ini</h1>
 

@@ -90,6 +90,7 @@ const DashboardSA = () => {
             <Link to="/register" className="block py-2 px-3 hover:bg-gray-100 rounded">Register User</Link>
             <Link to="/edit-user" className="block py-2 px-3 hover:bg-gray-100 rounded">Edit User</Link>
             <Link to="/role" className="block py-2 px-3 hover:bg-gray-100 rounded">Login As Role</Link>
+            <Link to="/sa-search-sample" className="block py-2 px-3 hover:bg-gray-100 rounded">Search Samples</Link>
           </div>
         </div>
       </div>
@@ -103,7 +104,6 @@ const DashboardSA = () => {
           {/* Dashboard Header */}
           <div className="bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-lg rounded-lg p-6 mb-6">
             <h1 className="text-3xl font-bold">Dashboard System Admin</h1>
-            <p className="text-lg">Selamat datang, {user.nama}!</p>
           </div>
 
           {/* Statistics Cards */}
@@ -118,11 +118,6 @@ const DashboardSA = () => {
             </div>
           </div>
 
-          {/* Chart */}
-          <div className="mt-8 bg-white shadow-lg rounded-lg p-6">
-            <h2 className="text-xl font-semibold mb-4">User Statistics</h2>
-            <Bar data={chartData} />
-          </div>
         </div>
       </div>
     </div>

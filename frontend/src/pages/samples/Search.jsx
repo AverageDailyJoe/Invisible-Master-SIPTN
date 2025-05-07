@@ -3,7 +3,7 @@ import { SampleContext } from '../../contexts/SampleContext';
 import { Link } from 'react-router-dom';
 import { addSamplesResult, searchSampleByExmrn } from '../../controllers/samplesController';
 
-const Result = () => {
+const Search = () => {
   const { samples } = useContext(SampleContext);
   const [searchExmrn, setSearchExmrn] = useState('');
     const [hasilPemeriksaan, setHasilPemeriksaan] = useState('');
@@ -149,4 +149,4 @@ const Result = () => {
   );
 };
 
-export default Result;
+export default Search;

@@ -21,10 +21,12 @@ import UserManagement from "./pages/users/Sa/UserManagement";
 import EditUser from "./pages/users/Sa/EditUser";
 import GateSA from "./pages/users/GateSA";
 import Search from "./pages/samples/Search";
+import SearchSa from "./pages/samples/SearchSa";
 import ListSamFask from "./pages/samples/ListSamFask";
 
 import AuthRoutes from "./Routes/AuthRoutes";
 import GuestRoutes from "./Routes/GuestRoutes";
+import Profile from "./pages/users/Profile";
 import About from "./pages/About";
 
 const App = () => {
@@ -53,9 +55,11 @@ const App = () => {
             <Route path="faskes-result" element={<FaskesResult />} />
             <Route path="send-samples" element={<Send />} />
             <Route path="edit-user" element={<EditUser />} />
+            <Route path="sa-search-sample" element={<SearchSa />} />
             <Route path="authorize" element={<Authorize />} />
             <Route path="search-sample" element={<Search />} />
             <Route path="my-sample" element={<ListSamFask/>} />
+            <Route path="profile" element={<Profile />} />
             {/*<Route path="konsulen-report" element={<KonsulenReport />} /> */}
           </Route>
 
