@@ -107,6 +107,21 @@ const changeRoleUser = async (req, res) => {
   }
 };
 
+const changeName = async (req, res) => {
+  const id = req.params.id;
+  const { nama } = req.body;
+
+  try {
+    const user = await User.findByIdAndUpdate(id, { nama }, { new: true });
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
+    res.status(200).json(user);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
 const searchUser = async (req, res) => {
   const { email } = req.query;
   try {
@@ -182,4 +197,4 @@ const searchUserByEmail = async (req, res) => {
   }
 };
 
-export { registerUser, loginUser, getUser, changeRoleUser, changePassword, deleteUser, showUser, changeEmail, searchUser, searchUserByEmail };
+export { registerUser, loginUser, getUser, changeRoleUser, changePassword, deleteUser, showUser, changeEmail, searchUser, searchUserByEmail, changeName };

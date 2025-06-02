@@ -46,32 +46,42 @@ const getUserSamples = async (req, res) => {
 
 /************************************ Create New Sample ************************************/
 const addSamples = async (req, res) => {
-  // Grab the data from request body
-  const { mrn, namaBayi, jenisKelamin, tanggalLahir, tanggalPemeriksaan, namaOrangTua, nikOrangTua, Alamat, Jaminan, Phone, Pemeriksaan } = req.body;
-
-  // Generate MRN
-  const exmrn = generateEXMRN();
-
-  // Check the fields are not empty
-  if (!namaBayi || !mrn || !exmrn || !jenisKelamin || !tanggalLahir || !tanggalPemeriksaan || !namaOrangTua || !nikOrangTua || !Alamat || !Jaminan || !Phone || !Pemeriksaan) {
-    return res.status(400).json({ error: "Pesan Server : Harap isi semua bidang" });
-  }
-
-  // Find the authenticated user using the user id provided by request object
-  const user = await User.findById(req.user._id);
-  
-  // Check if user exists
-  if (!user) {
-    return res.status(404).json({ error: "User  not found" });
-  }
-
   try {
-    // Create a new sample and save in DB
+    // Grab the data from request body
+    const { mrn, namaBayi, jenisKelamin, tanggalLahir, tanggalPemeriksaan, namaOrangTua, nikOrangTua, Alamat, Jaminan, Phone, Pemeriksaan } = req.body;
+
+    // Validate required fields
+    const requiredFields = ['namaBayi', 'mrn', 'jenisKelamin', 'tanggalLahir', 'tanggalPemeriksaan', 'namaOrangTua', 'nikOrangTua', 'Alamat', 'Jaminan', 'Phone', 'Pemeriksaan'];
+    const missingFields = requiredFields.filter(field => !req.body[field]);
+    
+    if (missingFields.length > 0) {
+      return res.status(400).json({ 
+        error: "Pesan Server : Harap isi semua bidang",
+        missingFields: missingFields.map(field => `${field} is required`)
+      });
+    }
+
+    // Generate MRN
+    const exmrn = generateEXMRN();
+    if (!exmrn) {
+      return res.status(500).json({ error: "Failed to generate EXMRN" });
+    }
+
+    // Find the authenticated user
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
+    if (!user.faskes) {
+      return res.status(400).json({ error: "User is not associated with a healthcare facility (faskes)" });
+    }
+
+    // Create a new sample
     const sample = await Sample.create({
       user: user._id,
       faskes: user.sentBy,
       namaBayi,
-      exmrn,// Include the generated MRN
+      exmrn,
       mrn, 
       jenisKelamin,
       tanggalLahir,
@@ -84,11 +94,43 @@ const addSamples = async (req, res) => {
       Pemeriksaan
     });
 
-    res.status(201).json({ success: "Pemeriksaan Berhasil Dibuat", sample });
+    res.status(201).json({ 
+      success: "Pemeriksaan Berhasil Dibuat", 
+      sample,
+      sampleId: sample._id 
+    });
+
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error("Error in addSamples:", error);
+    
+    // Handle specific error types
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ 
+        error: "Validation Error",
+        details: error.message,
+        fields: Object.keys(error.errors)
+      });
+    } else if (error.name === 'MongoError' && error.code === 11000) {
+      return res.status(409).json({ 
+        error: "Duplicate Key Error",
+        message: "A record with this identifier already exists",
+        keyValue: error.keyValue
+      });
+    } else if (error.name === 'CastError') {
+      return res.status(400).json({ 
+        error: "Invalid ID format",
+        message: error.message
+      });
+    }
+
+    // Generic server error for unhandled cases
+    res.status(500).json({ 
+      error: "Internal Server Error",
+      message: "An unexpected error occurred while processing your request"
+    });
   }
 };
+
 /************************************ Delete Sample ************************************/
 const deleteSamples = async (req, res) => {
   // Check if the ID is valid

@@ -11,7 +11,7 @@ const SampleSchema = new mongoose.Schema(
     mrn: {
       type: String,
       required: true,
-      unique: true,
+      unique: false,
     },
     exmrn: {
       type: String,

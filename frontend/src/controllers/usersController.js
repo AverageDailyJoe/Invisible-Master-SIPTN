@@ -74,10 +74,87 @@ const registerUser  = async (nama, faskes, email, password, passwordConfirm, rol
   return data;
 };
 
+const changeName = async (id, nama) => {
+  const res = await fetch(`/api/users/changename/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${localStorage.getItem('token')}`
+    },
+    body: JSON.stringify({ id, nama }),
+  });
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    throw Error(data.error || 'Failed to change name');
+  }
+
+  return data;
+};
+
+const changeEmail = async (id, email) => {
+  const res = await fetch(`/api/users/changeemail/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${localStorage.getItem('token')}`
+    },
+    body: JSON.stringify({ id, email }),
+  });
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    throw Error(data.error || 'Failed to change email');
+  }
+
+  return data;
+};
+
+const changePassword = async (id, password) => {
+  const res = await fetch(`/api/users/changepassword/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${localStorage.getItem('token')}`
+    },
+    body: JSON.stringify({ id, password }),
+  });
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    throw Error(data.error || 'Failed to change password');
+  }
+
+  return data;
+};
+
+const changeRoleUser = async (id, role) => {
+  const res = await fetch(`/api/users/changerole/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${localStorage.getItem('token')}`
+    },
+    body: JSON.stringify({ id, role }),
+  });
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    throw Error(data.error || 'Failed to change role');
+  }
+
+  return data;
+};
+
+
 const updateUser = async (id, nama, faskes, email, role) => {
   console.log("Updating user:", id, nama, faskes, email, role);
 
-  const res = await fetch(`/api/users/${id}`, {
+  const res = await fetch(`/api/users/update/${id}`, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",

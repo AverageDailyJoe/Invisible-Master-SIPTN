@@ -77,27 +77,29 @@ const EditUser = () => {
     e.preventDefault();
     setError(null);
     setSuccessMessage(null);
-    
+  
     try {
-      // Validate based on which change options are enabled
       if (changePassword && form.password !== form.passwordConfirm) {
         setError("Passwords do not match");
         return;
       }
-      
-      // Create update payload based on enabled change options
-      const updatePayload = {
-        nama: form.nama
-      };
-      
-      if (changeEmail) updatePayload.email = form.email;
-      if (changePassword) updatePayload.password = form.password;
-      if (changeFaskes) updatePayload.faskes = form.faskes;
-      if (changeRole) updatePayload.role = form.role;
-      
-      await updateUser(selectedUser._id, updatePayload);
+  
+      if (form.nama !== selectedUser.nama) {
+        await changeName(selectedUser._id, form.nama);
+      }
+      if (changeEmail && form.email !== selectedUser.email) {
+        await changeEmail(selectedUser._id, form.email);
+      }
+      if (changePassword && form.password) {
+        await changePassword(selectedUser._id, form.password);
+      }
+      if (changeRole && form.role !== selectedUser.role) {
+        await changeRoleUser(selectedUser._id, form.role);
+      }
+      // Note: No backend API for faskes update, so skip or implement separately if needed
+  
       setSuccessMessage("User updated successfully");
-      
+  
       // Refresh user data
       const updatedUser = await searchUserByEmail(changeEmail ? form.email : searchEmail);
       setSelectedUser(updatedUser);
@@ -109,8 +111,8 @@ const EditUser = () => {
         passwordConfirm: "",
         role: updatedUser.role || "",
       });
-      
-      // Reset change options
+  
+      // Reset change toggles
       setChangeEmail(false);
       setChangePassword(false);
       setChangeFaskes(false);
@@ -120,6 +122,7 @@ const EditUser = () => {
       setError(error.message || "Error updating user");
     }
   };
+  
 
   const handleDelete = async () => {
     if (!window.confirm("Are you sure you want to delete this user?")) return;

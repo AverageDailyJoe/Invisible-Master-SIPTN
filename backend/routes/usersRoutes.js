@@ -1,5 +1,5 @@
 import express from 'express'
-import { registerUser, loginUser, changePassword, changeEmail, getUser, searchUserByEmail } from '../controllers/usersController.js'
+import { registerUser, loginUser, changePassword, changeName, changeEmail, getUser, searchUserByEmail, changeRoleUser } from '../controllers/usersController.js'
 import User from '../models/UserModel.js'
 import auth from '../middlewares/auth.js'
 
@@ -57,9 +57,13 @@ router.get("/total-users", async (req, res) => {
     }
   });
   
-router.put('/user/change-password', changePassword)
+router.put('/changepassword/:id', changePassword)
 
-router.put('/user/change-email', auth, changeEmail)
+router.put('/changeemail/:id', auth, changeEmail)
+
+router.put('/changerole/:id', auth, changeRoleUser)
+
+router.put('/changename/:id', auth, changeName)
 
 router.get('/all-user', auth, getUser)
 
