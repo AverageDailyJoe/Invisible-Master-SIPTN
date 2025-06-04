@@ -224,7 +224,7 @@ const Authorize = () => {
                       </div>
                       <div>
                         <p className="text-sm text-gray-500">Diapprove oleh</p>
-                        <p>{row.approvedBy || '-'}</p>
+                        <p>{row.approvedBy || 'Rejected'}</p>
                       </div>
                       <div>
                         <p className="text-sm text-gray-500">Diotorisasi oleh</p>

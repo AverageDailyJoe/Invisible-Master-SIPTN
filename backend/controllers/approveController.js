@@ -36,5 +36,5 @@ const approveSamples = async (req, res) => {
     }
   };
   
-  export default approveSamples; // Tambahkan ekspor default di sini
+  export default approveSamples;
   

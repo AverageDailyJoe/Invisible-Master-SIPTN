@@ -13,6 +13,7 @@ const ListSamFask = () => {
   const [navOpen, setNavOpen] = useState(false);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   const openNav = () => {
     setNavOpen(true);
@@ -22,63 +23,60 @@ const ListSamFask = () => {
     setNavOpen(false);
   };
 
+  // Ganti useEffect dengan ini:
   useEffect(() => {
+    debugger;
     const fetchSamples = async () => {
       try {
+        console.log("[COMPONENT] Starting fetch...");
         setLoading(true);
         setError("");
 
         if (!user?.faskes) {
+          console.warn("[COMPONENT] No facility associated");
           throw new Error("Your account is not associated with any facility");
         }
 
-        const response = await getFacilitySamples(user.faskes);
+        console.log("[COMPONENT] Fetching with:", {
+          faskes: user.faskes,
+          startDate,
+          endDate,
+        });
+
+        const response = await getFacilitySamples(
+          user.faskes,
+          startDate,
+          endDate
+        );
+
+        console.log("[COMPONENT] Received response:", {
+          success: response.success,
+          count: response.count,
+          firstItem: response.data[0],
+        });
 
         if (response.success) {
           setSamples(response.data);
+          setFilteredSamples(response.data);
         } else {
           throw new Error(response.message || "Failed to fetch samples");
         }
       } catch (err) {
-        console.error("Fetch error:", err);
+        console.error("[COMPONENT] Fetch error:", {
+          error: err,
+          stack: err.stack,
+        });
         setError(
           err.response?.data?.error || err.message || "Error loading samples"
         );
       } finally {
+        console.log("[COMPONENT] Fetch completed");
         setLoading(false);
       }
     };
 
     fetchSamples();
-  }, [user?.faskes]);
-
-  const handleFilter = () => {
-    if (!startDate || !endDate) {
-      setError("Please select both start and end dates");
-      return;
-    }
-
-    if (new Date(startDate) > new Date(endDate)) {
-      setError("Start date must be before end date");
-      return;
-    }
-
-    const filtered = samples.filter((sample) => {
-      const sampleDate = new Date(sample.tanggalPemeriksaan);
-      const start = new Date(startDate);
-      const end = new Date(endDate);
-
-      return sampleDate >= start && sampleDate <= end;
-    });
-
-    setFilteredSamples(filtered);
-
-    if (filtered.length === 0) {
-      setError("No samples found for the selected date range");
-    } else {
-      setError("");
-    }
-  };
+  }, [user?.faskes, startDate, endDate]);
 
   const toggleRow = (mrn) => {
     setExpandedRows((prev) =>
@@ -87,11 +85,28 @@ const ListSamFask = () => {
   };
 
   if (!user?.faskes) {
+    const timer = setTimeout(() => {
+      // Maksimal 3x refresh attempt
+      if (attempt < 3) {
+        window.location.reload();
+        setAttempt(prev => prev + 1);
+      }
+    }, 1000); // Delay 1 detik sebelum refresh
+    
+    return () => clearTimeout(timer);
+  } [user, attempt];
+
+  if (!user?.faskes) {
     return (
       <div className="p-6">
         <div className="bg-white rounded-lg shadow-md p-6 text-center">
-          <h2 className="text-xl font-semibold mb-4">Access Restricted</h2>
-          <p>Your account is not associated with any facility.</p>
+          <h2 className="text-xl font-semibold mb-4">Loading Facility Data...</h2>
+          <p>Please wait while we load your facility information.</p>
+          {attempt >= 3 && (
+            <p className="text-red-500 mt-2">
+              Failed to load. Please try logging in again.
+            </p>
+          )}
         </div>
       </div>
     );
@@ -184,6 +199,7 @@ const ListSamFask = () => {
         </div>
 
         {/* Date Filter Section */}
+        {/* Ganti bagian filter dengan ini: */}
         <div className="mb-6 p-4 bg-gray-50 rounded-lg">
           <h2 className="text-lg font-semibold mb-3">
             Filter by Examination Date
@@ -209,13 +225,6 @@ const ListSamFask = () => {
                 min={startDate || undefined}
               />
             </div>
-            <button
-              onClick={handleFilter}
-              className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700"
-              disabled={loading}
-            >
-              Apply Filter
-            </button>
           </div>
         </div>
 
@@ -299,8 +308,12 @@ const ListSamFask = () => {
                           <p>{sample.faskes}</p>
                         </div>
                         <div>
-                          <p className="text-sm text-gray-500">Last Updated</p>
+                          <p className="text-sm text-gray-500">Update Terakhir</p>
                           <p>{new Date(sample.updatedAt).toLocaleString()}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-t00">Jadwal</p>
+                          <p>{new Date(sample.scheduledAt).toLocaleString()}</p>
                         </div>
                       </div>
                     </div>

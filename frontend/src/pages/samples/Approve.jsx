@@ -69,10 +69,10 @@ const Approve = () => {
 
   const fetchData = async (start, end) => {
     if (!start || !end) return;
-    
+
     setLoading(true);
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
 
     try {
       const response = await getSamplesReport(start, end);
@@ -80,27 +80,27 @@ const Approve = () => {
         setApproveData(response.data);
         setExpandedRows([]); // Reset expanded rows when new data loads
         if (response.data.length === 0) {
-          setError('Tidak ada data ditemukan untuk rentang tanggal ini.');
+          setError("Tidak ada data ditemukan untuk rentang tanggal ini.");
         }
       } else {
-        throw new Error('Gagal mengambil data laporan.');
+        throw new Error("Gagal mengambil data laporan.");
       }
     } catch (err) {
-      console.error('Error fetching data:', err);
-      setError(err.response?.data?.message || 'Gagal mengambil data.');
+      console.error("Error fetching data:", err);
+      setError(err.response?.data?.message || "Gagal mengambil data.");
     } finally {
       setLoading(false);
     }
   };
 
-  const toggleRow = (mrn) => {
+  const toggleRow = (exmrn) => {
     setExpandedRows((prev) =>
-      prev.includes(mrn) ? prev.filter((id) => id !== mrn) : [...prev, mrn]
+      prev.includes(exmrn) ? prev.filter((id) => id !== exmrn) : [...prev, exmrn]
     );
   };
 
-  const handleApprove = async (mrn) => {
-    if (!mrn) return setError("Sample ID is required");
+  const handleApprove = async (exmrn) => {
+    if (!exmrn) return setError("EXMRN is required");
     if (!userNama) return setError("User not authenticated");
 
     setLoading(true);
@@ -108,11 +108,11 @@ const Approve = () => {
     setSuccess("");
 
     try {
-      const response = await approvisasiSamples({ mrn, approvedBy: userNama });
+      const response = await approvisasiSamples({ exmrn, approvedBy: userNama });
       console.log("Response:", response);
 
       if (response.message && response.message.includes("berhasil diapprove")) {
-        setSuccess(`Sampel ${mrn} berhasil diapprove.`);
+        setSuccess(`Sampel ${exmrn} berhasil diapprove.`);
         const params = new URLSearchParams(location.search);
         params.set("t", Date.now());
         setTimeout(() => {
@@ -129,8 +129,8 @@ const Approve = () => {
     }
   };
 
-  const handleReject = async (mrn) => {
-    if (!mrn) return setError("ID Sampel diperlukan.");
+  const handleReject = async (exmrn) => {
+    if (!exmrn) return setError("ID Sampel diperlukan.");
     if (!userNama) return setError("User tidak terautentikasi.");
 
     setLoading(true);
@@ -138,11 +138,11 @@ const Approve = () => {
     setSuccess("");
 
     try {
-      const response = await rejectSamples({ mrn, rejectedBy: userNama });
+      const response = await rejectSamples({ exmrn, rejectedBy: userNama });
       console.log("Response:", response);
 
       if (response.message && response.message.includes("berhasil direject")) {
-        setSuccess(`Sampel ${mrn} berhasil direject.`);
+        setSuccess(`Sampel ${exmrn} berhasil direject.`);
         const params = new URLSearchParams(location.search);
         params.set("t", Date.now());
         setTimeout(() => {
@@ -269,14 +269,10 @@ const Approve = () => {
             <table className="min-w-full border-collapse">
               <thead>
                 <tr className="bg-gray-100">
-                  <th className="border px-4 py-2 text-left">MRN</th>
+                  <th className="border px-4 py-2 text-left">EXMRN</th>
                   <th className="border px-4 py-2 text-left">Nama Bayi</th>
                   <th className="border px-4 py-2 text-left">Jenis Kelamin</th>
                   <th className="border px-4 py-2 text-left">Tanggal Lahir</th>
-                  <th className="border px-4 py-2 text-left">
-                    Tanggal Pemeriksaan
-                  </th>
-                  <th className="border px-4 py-2 text-left">Nama Orang Tua</th>
                   <th className="border px-4 py-2 text-left">Asal Faskes</th>
                   <th className="border px-4 py-2 text-left">Diapprove oleh</th>
                   <th className="border px-4 py-2 text-left">Direject oleh</th>
@@ -285,18 +281,14 @@ const Approve = () => {
               </thead>
               <tbody>
                 {approveData.map((row) => (
-                  <tr key={row.mrn} className="hover:bg-gray-50">
-                    <td className="border px-4 py-2">{row.mrn}</td>
+                  <tr key={row.exmrn} className="hover:bg-gray-50">
+                    <td className="border px-4 py-2">{row.exmrn}</td>
                     <td className="border px-4 py-2">{row.namaBayi}</td>
                     <td className="border px-4 py-2">{row.jenisKelamin}</td>
                     <td className="border px-4 py-2">
                       {new Date(row.tanggalLahir).toLocaleDateString()}
                     </td>
-                    <td className="border px-4 py-2">
-                      {new Date(row.tanggalPemeriksaan).toLocaleDateString()}
-                    </td>
-                    <td className="border px-4 py-2">{row.namaOrangTua}</td>
-                    <td className="border px-4 py-2">{row.asalFaskes}</td>
+                    <td className="border px-4 py-2">{row.sentBy}</td>
                     <td className="border px-4 py-2 text-green-500">
                       {row.approvedBy || ""}
                     </td>
@@ -314,10 +306,10 @@ const Approve = () => {
                             onClick={() => {
                               if (
                                 window.confirm(
-                                  `Apakah Anda yakin ingin approve sample ${row.mrn}?`
+                                  `Apakah Anda yakin ingin approve sample ${row.exmrn}?`
                                 )
                               ) {
-                                handleApprove(row.mrn);
+                                handleApprove(row.exmrn);
                               }
                             }}
                             className="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition-colors disabled:opacity-50"
@@ -329,10 +321,10 @@ const Approve = () => {
                             onClick={() => {
                               if (
                                 window.confirm(
-                                  `Apakah Anda yakin ingin reject sample ${row.mrn}?`
+                                  `Apakah Anda yakin ingin reject sample ${row.exmrn}?`
                                 )
                               ) {
-                                handleReject(row.mrn);
+                                handleReject(row.exmrn);
                               }
                             }}
                             className="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition-colors disabled:opacity-50 ml-2"

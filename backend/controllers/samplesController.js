@@ -48,10 +48,10 @@ const getUserSamples = async (req, res) => {
 const addSamples = async (req, res) => {
   try {
     // Grab the data from request body
-    const { mrn, namaBayi, jenisKelamin, tanggalLahir, tanggalPemeriksaan, namaOrangTua, nikOrangTua, Alamat, Jaminan, Phone, Pemeriksaan } = req.body;
+    const { mrn, namaBayi, jenisKelamin, tanggalLahir, tanggalPemeriksaan, namaOrangTua, nikOrangTua, Alamat, faskes, Jaminan, Phone, Pemeriksaan } = req.body;
 
     // Validate required fields
-    const requiredFields = ['namaBayi', 'mrn', 'jenisKelamin', 'tanggalLahir', 'tanggalPemeriksaan', 'namaOrangTua', 'nikOrangTua', 'Alamat', 'Jaminan', 'Phone', 'Pemeriksaan'];
+    const requiredFields = ['namaBayi', 'mrn', 'jenisKelamin', 'tanggalLahir', 'tanggalPemeriksaan', 'namaOrangTua', 'nikOrangTua', 'Alamat', 'faskes', 'Jaminan', 'Phone', 'Pemeriksaan'];
     const missingFields = requiredFields.filter(field => !req.body[field]);
     
     if (missingFields.length > 0) {
@@ -79,7 +79,7 @@ const addSamples = async (req, res) => {
     // Create a new sample
     const sample = await Sample.create({
       user: user._id,
-      faskes: user.sentBy,
+      faskes: user.faskes,
       namaBayi,
       exmrn,
       mrn, 
@@ -89,6 +89,7 @@ const addSamples = async (req, res) => {
       namaOrangTua,
       nikOrangTua,
       Alamat,
+      faskes,
       Jaminan,
       Phone,
       Pemeriksaan
@@ -97,7 +98,9 @@ const addSamples = async (req, res) => {
     res.status(201).json({ 
       success: "Pemeriksaan Berhasil Dibuat", 
       sample,
-      sampleId: sample._id 
+      sampleId: sample._id,
+      faskes: user.faskes,
+      status: "Pending"
     });
 
   } catch (error) {
@@ -180,7 +183,7 @@ const kirimSamples = async (req, res) => {
     // Update sample
     sample.sentBy = sentBy;
     sample.scheduledAt = scheduledAt;
-    sample.status = 'scheduled';
+    sample.status = 'Sudah dijadwalkan, menunggu sample';
     await sample.save();
 
     res.status(200).json({
@@ -224,7 +227,8 @@ const otorisasiSamples = async (req, res) => {
 
     // Authorize sample
     console.log('Authorizing sample');
-    sample.authorizedBy = authorizedBy; // Set authorizedBy to the email value
+    sample.authorizedBy = authorizedBy; // Set authorizedBy to the nama value
+    sample.status = "Hasil sudah diotorisasi.",
     await sample.save();
     console.log('Sample authorized');
     
@@ -240,12 +244,12 @@ const otorisasiSamples = async (req, res) => {
 };
 
 const approvisasiSamples = async (req, res) => {
-  console.log('MRN parameter:', req.params.mrn);
+  console.log('EXMRN parameter:', req.params.exmrn);
   console.log('req.params:', req.params);
   
-  if (!req.params.mrn) {
-    console.log('MRN parameter is empty');
-    return res.status(400).json({ error: "MRN tidak valid" });
+  if (!req.params.exmrn) {
+    console.log('EXMRN tidak boleh kosong');
+    return res.status(400).json({ error: "EXMRN tidak valid" });
   }
 
   // Extract authorizedBy from the request body
@@ -258,9 +262,9 @@ const approvisasiSamples = async (req, res) => {
 
   try {
     // Check if the sample exists
-    console.log('Searching for sample with MRN:', req.params.mrn);
-    const sample = await Sample.findOne({ mrn: req.params.mrn });
-    console.log('Query:', Sample.findOne({ mrn: req.params.mrn })._conditions);
+    console.log('Searching for sample with MRN:', req.params.exmrn);
+    const sample = await Sample.findOne({ mrn: req.params.exmrn });
+    console.log('Query:', Sample.findOne({ mrn: req.params.exmrn })._conditions);
     console.log('Sample found:', sample);
 
     if (!sample) {
@@ -271,8 +275,9 @@ const approvisasiSamples = async (req, res) => {
     // Authorize sample
     console.log('Authorizing sample');
     sample.approvedBy = approvedBy; // Set authorizedBy to the email value
+    sample.status = 'Sudah di approve, sedang dikerjakan.';
     await sample.save();
-    console.log('Sample authorized');
+    console.log('Sample approved');
     
     res.status(200).json({
       message: "Sample berhasil diapprove",
@@ -317,6 +322,7 @@ const rejectSamples = async (req, res) => {
     // Authorize sample
     console.log('Rejecting sample');
     sample.rejectedBy = rejectedBy; // Set rejectedBy to the email value
+    sample.status = 'Ditolak, mohon kirim ulang sampel.';
     await sample.save();
     console.log('Sample rejected');
     
@@ -415,7 +421,8 @@ const addSamplesResult = async (req, res) => {
       req.params.id,
       { 
         hasilPemeriksaan: req.body.hasilPemeriksaan,
-        analyzedBy: req.user._id // From auth middleware
+        analyzedBy: req.user._id, // From auth middleware
+        status: "Menunggu otorisasi hasil.",
       },
       { new: true }
     );
@@ -819,20 +826,52 @@ const getUserSamplesByDate = async (req, res) => {
 // In your controller (backend)
 const getFaskesSamples = async (req, res) => {
   try {
-    const { sentBy } = req.query; // Get faskes from query params
-    const userSentBy = req.user?.sentBy; // Still check token for security
+    console.log('[DEBUG] Headers:', req.headers); // Periksa header request
+    console.log('[DEBUG] User from auth:', req.user); // Pastikan user terautentikasi benar
 
-    // Verify the requested faskes matches the user's faskes
-    
-    const samples = await Sample.find({ sentBy: sentBy })
-      .sort({ createdAt: -1 });
+    const { faskes, startDate, endDate } = req.query;
+    const userId = req.user._id;
+
+    console.log('[DEBUG] Received params:', { 
+      faskes, 
+      startDate, 
+      endDate,
+      userId 
+    });
+    debugger;
+    const query = { 
+      user: userId,
+      faskes: faskes 
+    };
+
+    if (startDate && endDate) {
+      query.tanggalPemeriksaan = {
+        $gte: new Date(startDate),
+        $lte: new Date(new Date(endDate).setHours(23, 59, 59, 999))
+      };
+    }
+
+    console.log('[DEBUG] Final query:', JSON.stringify(query, null, 2));
+
+    const samples = await Sample.find(query)
+      .sort({ tanggalPemeriksaan: -1 })
+      .lean(); // Gunakan lean() untuk plain JavaScript object
+
+    console.log('[DEBUG] Found samples count:', samples.length);
+    console.log('[DEBUG] First sample (if any):', samples[0]);
 
     res.status(200).json({
       success: true,
-      data: samples
+      data: samples,
+      count: samples.length
     });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error('[ERROR] in getFaskesSamples:', error);
+    res.status(500).json({ 
+      success: false,
+      message: "Error fetching user's samples",
+      error: error.message 
+    });
   }
 };
 

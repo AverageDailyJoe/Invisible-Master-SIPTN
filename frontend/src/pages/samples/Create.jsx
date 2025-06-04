@@ -54,6 +54,7 @@ const Create = () => {
     Pemeriksaan: "",
     mrn: "",
     exmrn: "",
+    faskes: user?.faskes || "",
   });
 
   /**
@@ -72,13 +73,14 @@ const Create = () => {
       namaOrangTua,
       nikOrangTua,
       Alamat,
+      faskes,
       Jaminan,
       Phone,
       Pemeriksaan,
       exmrn,
     } = formData;
   
-    if (!exmrn || !namaBayi || !mrn || !jenisKelamin || !tanggalLahir || !tanggalPemeriksaan || !namaOrangTua || !nikOrangTua || !Alamat || !Jaminan || !Phone || !Pemeriksaan) {
+    if (!exmrn || !namaBayi || !mrn || !jenisKelamin || !tanggalLahir || !tanggalPemeriksaan || !namaOrangTua || !nikOrangTua || !Alamat || !Jaminan || !Phone || !Pemeriksaan || !faskes) {
       setError("Pastikan semua field wajib diisi.");
       return;
     }
@@ -279,6 +281,15 @@ const Create = () => {
           value={formData.Alamat}
           onChange={handleInputChange}
         />
+        <p>Faskes:</p>
+<input
+  type="text"
+  name="faskes"
+  className="input bg-gray-100 cursor-not-allowed"
+  value={formData.faskes}
+  readOnly
+  disabled
+/>
 <p>Jaminan:</p>
 <select
   name="Jaminan"

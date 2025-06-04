@@ -101,8 +101,8 @@ const SampleSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["Telah dijadwalkan", "Telah dikirim, menunggu tiba di laboratorium.", "Telah di approve, sedang dikerjakan.", "Menunggu otorisasi hasil.", "Ditolak, mohon kirim ulang sampel.", "scheduled"],
-      default: "Telah dijadwalkan",
+      enum: ["Sudah dijadwalkan, menunggu sample", "Sudah dikirim, menunggu tiba di laboratorium.", "Sudah di approve, sedang dikerjakan.", "Menunggu otorisasi hasil.", "Ditolak, mohon kirim ulang sampel.", "scheduled", "Pending", "Hasil sudah diotorisasi."],
+      default: "Pending",
       required: false,
     },
   },

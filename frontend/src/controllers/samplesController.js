@@ -281,16 +281,37 @@ const getUserSamplesByDate = async (startDate, endDate) => {
 };
 
 // In samplesController.js (frontend)
-export const getFacilitySamples = async (faskes) => {
+export const getFacilitySamples = async (faskes, startDate, endDate) => {
   try {
-    const response = await axios.get(`/api/samples/facility-samples?faskes=${encodeURIComponent(faskes)}`, {
+    console.log('[FRONTEND] Calling API with:', { 
+      faskes, 
+      startDate, 
+      endDate 
+    });
+
+    const params = {
+      faskes: encodeURIComponent(faskes)
+    };
+
+    if (startDate && endDate) {
+      params.startDate = startDate;
+      params.endDate = endDate;
+    }
+
+    const response = await axios.get(`/api/samples/facility-samples`, {
+      params,
       headers: {
         Authorization: `Bearer ${localStorage.getItem('token')}`
       }
     });
+
+    console.log('[FRONTEND] API Response:', response.data);
     return response.data;
   } catch (error) {
-    console.error('Error fetching facility samples:', error);
+    console.error('[FRONTEND] API Error:', {
+      message: error.message,
+      response: error.response?.data
+    });
     throw error.response?.data || error.message;
   }
 };
