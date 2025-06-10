@@ -30,7 +30,11 @@ const FaskesResult = () => {
 
         if (!user?.faskes) throw new Error("Akun tidak terhubung dengan fasilitas manapun.");
 
-        const response = await getFacilitySamples(user.faskes);
+        const response = await getFacilitySamples(
+          user.faskes,
+          startDate,
+          endDate
+        );
 
         if (response.success) {
           setSamples(response.data);
@@ -190,7 +194,6 @@ const FaskesResult = () => {
                 <th className="border px-4 py-2 text-left">MRN</th>
                 <th className="border px-4 py-2 text-left">Nama Bayi</th>
                 <th className="border px-4 py-2 text-left">Jenis Kelamin</th>
-                <th className="border px-4 py-2 text-left">Tanggal Lahir</th>
                 <th className="border px-4 py-2 text-left">Tanggal Pemeriksaan</th>
                 <th className="border px-4 py-2 text-left">Hasil Pemeriksaan</th>
                 <th className="border px-4 py-2 text-left">Diotorasi oleh</th>
@@ -202,7 +205,6 @@ const FaskesResult = () => {
                   <td className="border px-4 py-2">{row.mrn}</td>
                   <td className="border px-4 py-2">{row.namaBayi}</td>
                   <td className="border px-4 py-2">{row.jenisKelamin}</td>
-                  <td className="border px-4 py-2">{new Date(row.tanggalLahir).toLocaleDateString()}</td>
                   <td className="border px-4 py-2">{new Date(row.tanggalPemeriksaan).toLocaleDateString()}</td>
                   <td className="border px-4 py-2">{row.hasilPemeriksaan}</td>
                   <td className="border px-4 py-2">{row.authorizedBy || "Sedang diproses"}</td>

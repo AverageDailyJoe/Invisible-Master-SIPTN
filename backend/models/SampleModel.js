@@ -17,10 +17,6 @@ const SampleSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
-    labNumber: {
-      type: String,
-      required: false,
-    },
     namaBayi: {
       type: String,
       required: true,
@@ -39,10 +35,6 @@ const SampleSchema = new mongoose.Schema(
       required: true,
     },
     namaOrangTua: {
-      type: String,
-      required: true,
-    },
-    nikOrangTua: {
       type: String,
       required: true,
     },
@@ -65,10 +57,6 @@ const SampleSchema = new mongoose.Schema(
     },
     hasilPemeriksaan: {
       type: String,
-      required: false,
-    },
-    scheduleDate: {
-      type: Date,
       required: false,
     },
     scheduledAt: {

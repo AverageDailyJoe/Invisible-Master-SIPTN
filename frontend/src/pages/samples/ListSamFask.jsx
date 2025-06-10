@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from "react";
 import { getFacilitySamples } from "../../controllers/samplesController";
 import { UserContext } from "../../contexts/UserContext";
 import { Link } from "react-router-dom";
+import * as XLSX from "xlsx";
 
 const ListSamFask = () => {
   const [samples, setSamples] = useState([]);
@@ -78,6 +79,36 @@ const ListSamFask = () => {
     fetchSamples();
   }, [user?.faskes, startDate, endDate]);
 
+  const handleExport = () => {
+    if (filteredSamples.length === 0) {
+      setError("Tidak ada data untuk diekspor.");
+      return;
+    }
+
+    const exportData = filteredSamples.map((row) => ({
+      MRN: row.mrn,
+      "Nama Bayi": row.namaBayi,
+      "Jenis Kelamin": row.jenisKelamin,
+      "Tanggal Lahir": new Date(row.tanggalLahir).toLocaleDateString(),
+      "Tanggal Pemeriksaan": new Date(
+        row.tanggalPemeriksaan
+      ).toLocaleDateString(),
+      "Hasil Pemeriksaan (mIU/L)": row.hasilPemeriksaan,
+      "Status": row.status || "Pending",
+      "Sample di Approve oleh": row.approvedBy || "-",
+      "Sample di Tolak oleh":row.rejectedBy || "-",
+      "Diotorasi oleh": row.authorizedBy || "-",
+      Faskes: row.sentBy || user.faskes,
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(exportData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Report");
+
+    const fileName = `Laporan_${user.faskes}_${startDate}_to_${endDate}.xlsx`;
+    XLSX.writeFile(wb, fileName);
+  };
+
   const toggleRow = (mrn) => {
     setExpandedRows((prev) =>
       prev.includes(mrn) ? prev.filter((id) => id !== mrn) : [...prev, mrn]
@@ -89,18 +120,21 @@ const ListSamFask = () => {
       // Maksimal 3x refresh attempt
       if (attempt < 3) {
         window.location.reload();
-        setAttempt(prev => prev + 1);
+        setAttempt((prev) => prev + 1);
       }
     }, 1000); // Delay 1 detik sebelum refresh
-    
+
     return () => clearTimeout(timer);
-  } [user, attempt];
+  }
+  [user, attempt];
 
   if (!user?.faskes) {
     return (
       <div className="p-6">
         <div className="bg-white rounded-lg shadow-md p-6 text-center">
-          <h2 className="text-xl font-semibold mb-4">Loading Facility Data...</h2>
+          <h2 className="text-xl font-semibold mb-4">
+            Loading Facility Data...
+          </h2>
           <p>Please wait while we load your facility information.</p>
           {attempt >= 3 && (
             <p className="text-red-500 mt-2">
@@ -225,6 +259,14 @@ const ListSamFask = () => {
                 min={startDate || undefined}
               />
             </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleExport}
+                className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
+              >
+                Export to Excel
+              </button>
+            </div>
           </div>
         </div>
 
@@ -254,35 +296,18 @@ const ListSamFask = () => {
                   key={sample.mrn}
                   className="border rounded-lg overflow-hidden"
                 >
-                  <div className="grid grid-cols-12 p-4 items-center bg-gray-50 hover:bg-gray-100">
+                  {/* Bagian row yang bisa diklik */}
+                  <div
+                    className="grid grid-cols-12 p-4 items-center bg-gray-50 hover:bg-gray-100 cursor-pointer"
+                    onClick={() => toggleRow(sample.mrn)}
+                  >
                     <div className="col-span-3 font-medium">{sample.mrn}</div>
                     <div className="col-span-4">{sample.namaBayi}</div>
                     <div className="col-span-3">
                       {new Date(sample.tanggalPemeriksaan).toLocaleDateString()}
                     </div>
-                    <div className="col-span-2 flex justify-end">
-                      <button
-                        onClick={() => toggleRow(sample.mrn)}
-                        className="text-gray-500 hover:text-gray-700"
-                      >
-                        <svg
-                          className={`w-5 h-5 transform transition-transform ${
-                            expandedRows.includes(sample.mrn)
-                              ? "rotate-180"
-                              : ""
-                          }`}
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M19 9l-7 7-7-7"
-                          />
-                        </svg>
-                      </button>
+                    <div className="col-span-2">
+                      {sample.hasilPemeriksaan || "-"} mIU/L.{" "}
                     </div>
                   </div>
 
@@ -304,11 +329,13 @@ const ListSamFask = () => {
                           <p>{sample.status || "Pending"}</p>
                         </div>
                         <div>
-                          <p className="text-sm text-gray-500">Faskes</p>
-                          <p>{sample.faskes}</p>
+                          <p className="text-sm text-gray-500">Diotorsisasi Oleh</p>
+                          <p>{sample.authorizedBy || "-"}</p>
                         </div>
                         <div>
-                          <p className="text-sm text-gray-500">Update Terakhir</p>
+                          <p className="text-sm text-gray-500">
+                            Update Terakhir
+                          </p>
                           <p>{new Date(sample.updatedAt).toLocaleString()}</p>
                         </div>
                         <div>

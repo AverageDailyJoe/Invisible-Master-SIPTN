@@ -465,6 +465,7 @@ const getReportSamples = async (req, res) => {
       .sort({ tanggalPemeriksaan: -1 })
       .select({
         mrn: 1,
+        exmrn :1,
         namaBayi: 1,
         jenisKelamin: 1,
         tanggalLahir: 1,
@@ -475,7 +476,8 @@ const getReportSamples = async (req, res) => {
         approvedBy: 1,
         rejectedBy: 1,
         authorizedBy: 1,
-        sentBy: 1
+        sentBy: 1,
+        status: 1
       });
 
     res.status(200).json({

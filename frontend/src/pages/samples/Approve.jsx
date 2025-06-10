@@ -30,7 +30,12 @@ const Approve = () => {
     setNavOpen(false);
   };
 
-  const handleFilter = async (e) => {
+/*************  ✨ Windsurf Command ⭐  *************/
+  /**
+   * Handles form submission for the date filter form.
+   * @param {Event} e - The form submission event.
+   */
+/*******  0abca690-0871-418a-a298-2bd8a97ea0a0  *******/  const handleFilter = async (e) => {
     e.preventDefault();
     if (!startDate || !endDate) {
       return setError("Pilih kedua tanggal terlebih dahulu.");
@@ -272,8 +277,6 @@ const Approve = () => {
                   <th className="border px-4 py-2 text-left">EXMRN</th>
                   <th className="border px-4 py-2 text-left">Nama Bayi</th>
                   <th className="border px-4 py-2 text-left">Jenis Kelamin</th>
-                  <th className="border px-4 py-2 text-left">Tanggal Lahir</th>
-                  <th className="border px-4 py-2 text-left">Asal Faskes</th>
                   <th className="border px-4 py-2 text-left">Diapprove oleh</th>
                   <th className="border px-4 py-2 text-left">Direject oleh</th>
                   <th className="border px-4 py-2 text-left">Aksi</th>
@@ -285,10 +288,6 @@ const Approve = () => {
                     <td className="border px-4 py-2">{row.exmrn}</td>
                     <td className="border px-4 py-2">{row.namaBayi}</td>
                     <td className="border px-4 py-2">{row.jenisKelamin}</td>
-                    <td className="border px-4 py-2">
-                      {new Date(row.tanggalLahir).toLocaleDateString()}
-                    </td>
-                    <td className="border px-4 py-2">{row.sentBy}</td>
                     <td className="border px-4 py-2 text-green-500">
                       {row.approvedBy || ""}
                     </td>
