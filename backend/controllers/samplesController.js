@@ -273,7 +273,7 @@ const approvisasiSamples = async (req, res) => {
     }
 
     // Authorize sample
-    console.log('Authorizing sample');
+    console.log('Approving sample');
     sample.approvedBy = approvedBy; // Set authorizedBy to the email value
     sample.status = 'Sudah di approve, sedang dikerjakan.';
     await sample.save();
@@ -877,4 +877,78 @@ const getFaskesSamples = async (req, res) => {
   }
 };
 
-export { getSamples, getUserSamples, addSamples, deleteSamples, updateSamples, otorisasiSamples, addSamplesResult, generateEXMRN, generateRandomNumber, scheduleSample1,  getReportSamples, approveSamples, updateAuthorize, getSampleById, scheduleSample, approvisasiSamples, kirimSamples, getSampleByExmrn, getUserSamplesByDate, getUserReportSamples, rejectSamples, getSampleByMrn, getFaskesSamples };
+const getDashboardStats = async (req, res) => {
+  try {
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const todayEnd = new Date();
+    todayEnd.setHours(23, 59, 59, 999);
+    const totalScheduled = await Sample.countDocuments({ status: 'scheduled' });
+    const totalApproved = await Sample.countDocuments({ status: 'approved' });
+    const totalRejected = await Sample.countDocuments({ status: 'rejected' });
+    const totalFilled = await Sample.countDocuments({ hasil: { $ne: null } });
+    const totalAwaiting = await Sample.countDocuments({ status: 'approved', authorized: false });
+    res.json({
+      scheduled: totalScheduled,
+      approved: totalApproved,
+      rejected: totalRejected,
+      filled: totalFilled,
+      awaitingAuthorization: totalAwaiting,
+    });
+
+    const [scheduledToday, approved, rejected, withResults, awaitingAuthorization] = await Promise.all([
+      Sample.countDocuments({
+        scheduledAt: { $gte: todayStart, $lte: todayEnd }
+      }),
+      Sample.countDocuments({ status: /approve/i }),
+      Sample.countDocuments({ status: /ditolak/i }),
+      Sample.countDocuments({ hasilPemeriksaan: { $exists: true, $ne: null } }),
+      Sample.countDocuments({ status: /menunggu otorisasi/i })
+    ]);
+
+    if (error) {
+      res.status(400).json({ message: "error msg" });
+      return; // <== penting
+    }
+
+    res.json({
+      scheduledToday,
+      approved,
+      rejected,
+      withResults,
+      awaitingAuthorization
+    });
+  } catch (error) {
+    console.error("Dashboard Stats Error:", error);
+    res.status(500).json({ error: 'Gagal mengambil data statistik' });
+    
+  }  
+  
+};
+
+const getSampleStatsByDate = async (req, res) => {
+ try {
+    const { start, end } = req.query;
+
+    const startDate = new Date(start);
+    const endDate = new Date(end);
+
+    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+      return res.status(400).json({ message: 'Tanggal tidak valid' });
+    }
+
+    const total = await Sample.countDocuments({
+      createdAt: { $gte: startDate, $lte: endDate },
+    });
+
+    res.json({ total });
+  } catch (error) {
+    console.error('Error getting stats:', error);
+    if (!res.headersSent) {
+      res.status(500).json({ message: 'Internal Server Error' });
+    }
+  }
+};
+
+
+export { getSamples, getUserSamples, addSamples, deleteSamples, updateSamples, otorisasiSamples, addSamplesResult, generateEXMRN, generateRandomNumber, scheduleSample1,  getReportSamples, approveSamples, updateAuthorize, getSampleById, scheduleSample, approvisasiSamples, kirimSamples, getSampleByExmrn, getUserSamplesByDate, getUserReportSamples, rejectSamples, getSampleByMrn, getFaskesSamples, getDashboardStats, getSampleStatsByDate };

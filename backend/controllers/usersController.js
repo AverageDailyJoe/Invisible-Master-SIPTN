@@ -197,4 +197,56 @@ const searchUserByEmail = async (req, res) => {
   }
 };
 
-export { registerUser, loginUser, getUser, changeRoleUser, changePassword, deleteUser, showUser, changeEmail, searchUser, searchUserByEmail, changeName };
+const updateUser = async (req, res) => {
+try {
+  const { id } = req.params;
+  const { nama, email, password, faskes, role } = req.body;
+  const currentUser = req.user;
+
+  // Hanya SA atau user sendiri yang bisa update
+  if (currentUser.role !== 'admin' && currentUser._id.toString() !== id) {
+    return res.status(403).json({
+      success: false,
+      message: 'Unauthorized to update this user'
+    });
+  }
+
+  const updateData = { nama, email, faskes };
+  
+  // Hanya SA bisa update role
+  if (currentUser.role === 'SA' && role) {
+    updateData.role = role;
+  }
+
+  // Jika update password
+  if (password) {
+    updateData.password = password;
+  }
+
+  const user = await User.findByIdAndUpdate(
+    id,
+    updateData,
+    { new: true, runValidators: true }
+  ).select('-password');
+
+  if (!user) {
+    return res.status(404).json({
+      success: false,
+      message: 'User not found'
+    });
+  }
+
+  res.status(200).json({
+    success: true,
+    data: user
+  });
+} catch (error) {
+  res.status(500).json({
+    success: false,
+    message: 'Error updating user',
+    error: error.message
+  });
+}
+};
+
+export { registerUser, loginUser, getUser, changeRoleUser, changePassword, deleteUser, showUser, changeEmail, searchUser, searchUserByEmail, changeName, updateUser };

@@ -1,5 +1,5 @@
 import express from 'express'
-import { registerUser, loginUser, changePassword, changeName, changeEmail, getUser, searchUserByEmail, changeRoleUser } from '../controllers/usersController.js'
+import { registerUser, loginUser, changePassword, changeName, changeEmail, getUser, searchUserByEmail, changeRoleUser, updateUser } from '../controllers/usersController.js'
 import User from '../models/UserModel.js'
 import auth from '../middlewares/auth.js'
 
@@ -11,6 +11,8 @@ router.post('/register', registerUser)
 
 // Login user route
 router.post('/login', loginUser)
+
+router.put('/:id', auth, updateUser)
 
 // In your backend routes (e.g., routes/users.js)
 router.get('/role', async (req, res) => {

@@ -3,6 +3,7 @@ import Layout from "./pages/Layout";
 import Login from "./pages/users/Login";
 import Home from "./pages/users/Home";
 import Register from "./pages/users/Sa/RegisterUser";
+import UserUpdateForm from "./pages/users/Sa/UserUpdateForm";
 import DashboardSA from "./pages/users/Sa/DashboardSA";
 import DashboardFaskes from "./pages/users/Faskes/DashboardFaskes";
 import DasboardKonsulen from "./pages/users/Konsulen/DashboardKonsulen";
@@ -28,6 +29,7 @@ import AuthRoutes from "./Routes/AuthRoutes";
 import GuestRoutes from "./Routes/GuestRoutes";
 import Profile from "./pages/users/Profile";
 import About from "./pages/About";
+import SampleDashboard from "./pages/samples/SampleDashboard";
 
 const App = () => {
   return (
@@ -60,6 +62,8 @@ const App = () => {
             <Route path="search-sample" element={<Search />} />
             <Route path="my-sample" element={<ListSamFask/>} />
             <Route path="profile" element={<Profile />} />
+            <Route path="update-user-profile" element={<UserUpdateForm />} />
+            <Route path="sample-dashboard" element={<SampleDashboard />} />
             {/*<Route path="konsulen-report" element={<KonsulenReport />} /> */}
           </Route>
 

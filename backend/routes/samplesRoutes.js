@@ -9,7 +9,9 @@ import {
   scheduleSample,
   getSampleByExmrn,
   getSampleByMrn,
-  getFaskesSamples
+  getFaskesSamples,
+  getDashboardStats,
+  getSampleStatsByDate
 
 } from "../controllers/samplesController.js";
 import auth from "../middlewares/auth.js";
@@ -49,5 +51,9 @@ router.patch('/:id/result', auth, addSamplesResult); // Specific result endpoint
 router.post("/oldSchedule", auth, scheduleSample);
 
 router.post("/schedule", auth, newScheduleSamples)
+
+router.get("/sample-dashboard", auth, getDashboardStats);
+
+router.get("/stats-samplebydate", auth, getSampleStatsByDate);
 
 export { router as sampleRoutes };

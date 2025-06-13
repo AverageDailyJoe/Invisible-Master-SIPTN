@@ -1,3 +1,5 @@
+import axios from "axios";
+
 /**************************** Login User  **********************************/
 const loginUser = async (email, password) => {
   if (!email || !password) {
@@ -289,6 +291,29 @@ export const getUserByNama = async (nama) => {
     return await response.json();
   } catch (error) {
     console.error('Error fetching user by nama:', error);
+    throw error;
+  }
+};
+
+export const updateUserNew = async (userId, userData, token) => {
+  try {
+    const response = await fetch(`/api/users/${userId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(userData),
+    });
+
+    if (!response.ok) {
+      const errData = await response.json();
+      throw new Error(errData.message || 'Failed to update user');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error updating user:', error);
     throw error;
   }
 };

@@ -316,4 +316,39 @@ export const getFacilitySamples = async (faskes, startDate, endDate) => {
   }
 };
 
+export const getDashboardStats = async (token) => {
+  
+  try {
+    const response = await fetch('/api/samples/sample-dashboard', {
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem("token")}`,
+      }
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || 'Gagal mengambil data dashboard');
+    }
+
+    return await response.json();
+  } catch (err) {
+    throw err;
+  }
+};
+
+// Ambil statistik berdasarkan tanggal tertentu
+export const getSampleStatsByDate = async (date) => {
+  const response = await fetch('/api/samples/stats-samplebydate', {
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem("token")}`,
+    },
+    params: {
+      date: date.toISOString(),
+    },
+  });
+  return response.data;
+};
+
+
+
 export { getSamples, getUserSamples, approvisasiSamples, createSamples, getSamplesReport, getFilteredSamples, otorisasiSamples, addSamplesResult, kirimSamples, searchSampleByExmrn, getUserSamplesByDate, getUserSamplesReport, rejectSamples, searchSampleByMrn };
