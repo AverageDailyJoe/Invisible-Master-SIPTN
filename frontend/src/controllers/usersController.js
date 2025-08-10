@@ -3,7 +3,7 @@ import axios from "axios";
 /**************************** Login User  **********************************/
 const loginUser = async (email, password) => {
   if (!email || !password) {
-    throw Error("All fields are required");
+    throw Error("Isi Semua Bidang");
   }
 
   const res = await fetch("/api/users/login", {

@@ -42,11 +42,6 @@ const SampleSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
-    Jaminan: {
-      type: String,
-      enum: ["JKN", "Pribadi"],
-      required: true,
-    },
     faskes: {
       type: String,
       required: false,

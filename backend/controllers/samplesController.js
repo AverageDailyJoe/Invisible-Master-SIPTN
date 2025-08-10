@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import Sample from "../models/SampleModel.js";
 import User from "../models/UserModel.js";
-import calculateSchedule from "./scheduleUtils.js"
+import calculateSchedule from "./scheduleUtils.js";
 
 const generateRandomNumber = () => {
   return Math.floor(1000 + Math.random() * 9000); // Generates a number between 1000 and 9999
@@ -10,9 +10,9 @@ const generateRandomNumber = () => {
 // Function to generate MRN
 const generateEXMRN = () => {
   const date = new Date();
-  const prefix = 'EX'; // Fixed prefix
-  const day = String(date.getDate()).padStart(2, '0'); // Get day and pad with zero if needed
-  const month = String(date.getMonth() + 1).padStart(2, '0'); // Get month (0-11) and pad with zero
+  const prefix = "EX"; // Fixed prefix
+  const day = String(date.getDate()).padStart(2, "0"); // Get day and pad with zero if needed
+  const month = String(date.getMonth() + 1).padStart(2, "0"); // Get month (0-11) and pad with zero
   const year = date.getFullYear(); // Get full year
   const randomNumber = generateRandomNumber(); // Generate random four-digit number
 
@@ -30,28 +30,76 @@ const getSamples = async (req, res) => {
   }
 };
 
+const getSamplesImprovedWithAutoToday = async (req, res) => {
+  try {
+    console.log("[DEBUG] Headers:", req.headers); // Periksa header request
+
+    const { startDate, endDate } = req.query;
+
+    console.log("[DEBUG] Received params:", {
+      startDate,
+      endDate
+    });
+    debugger;
+
+    if (startDate && endDate) {
+      query.scheduledAt = {
+        $gte: new Date(startDate),
+        $lte: new Date(new Date(endDate).setHours(23, 59, 59, 999)),
+      };
+    }
+
+    console.log("[DEBUG] Final query:", JSON.stringify(null, 2));
+
+    const samples = await Sample.find()
+      .sort({ scheduledAt: -1 })
+      .lean(); // Gunakan lean() untuk plain JavaScript object
+
+    console.log("[DEBUG] Found samples count:", samples.length);
+    console.log("[DEBUG] First sample (if any):", samples[0]);
+
+    res.status(200).json({
+      success: true,
+      data: samples,
+      count: samples.length,
+    });
+  } catch (error) {
+    console.error("[ERROR] in getFaskesSamples:", error);
+    res.status(500).json({
+      success: false,
+      message: "Error fetching user's samples",
+      error: error.message,
+    });
+  }
+};
+
+
 /************************************ Get User's Samples ************************************/
 const getUserSamples = async (req, res) => {
-  // Grab the authenticated user from request object
-  const user = await User.findById(req.user._id);
-
   try {
-    // Grab user's samples from DB
-    const userSamples = await Sample.find({ user: user._id }).sort({ createdAt: "desc" });
-    res.status(200).json({ userSamples, email: user.email });
+    const user = await User.findById(req.user._id);
+    const samples = await Sample.find({ user: user._id }).sort({
+      createdAt: "desc",
+    });
+    
+    res.status(200).json({ 
+      samples,  // Changed from userSamples to samples
+      email: user.email 
+    });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 };
 
 /************************************ Create New Sample ************************************/
+/* ORI WOY
 const addSamples = async (req, res) => {
   try {
     // Grab the data from request body
-    const { mrn, namaBayi, jenisKelamin, tanggalLahir, tanggalPemeriksaan, namaOrangTua, nikOrangTua, Alamat, faskes, Jaminan, Phone, Pemeriksaan } = req.body;
+    const { mrn, namaBayi, jenisKelamin, tanggalLahir, tanggalPemeriksaan, namaOrangTua, nikOrangTua, Alamat, faskes, Phone, Pemeriksaan } = req.body;
 
     // Validate required fields
-    const requiredFields = ['namaBayi', 'mrn', 'jenisKelamin', 'tanggalLahir', 'tanggalPemeriksaan', 'namaOrangTua', 'nikOrangTua', 'Alamat', 'faskes', 'Jaminan', 'Phone', 'Pemeriksaan'];
+    const requiredFields = ['namaBayi', 'mrn', 'jenisKelamin', 'tanggalLahir', 'tanggalPemeriksaan', 'namaOrangTua', 'nikOrangTua', 'Alamat', 'faskes', 'Phone', 'Pemeriksaan'];
     const missingFields = requiredFields.filter(field => !req.body[field]);
     
     if (missingFields.length > 0) {
@@ -90,7 +138,6 @@ const addSamples = async (req, res) => {
       nikOrangTua,
       Alamat,
       faskes,
-      Jaminan,
       Phone,
       Pemeriksaan
     });
@@ -133,6 +180,72 @@ const addSamples = async (req, res) => {
     });
   }
 };
+*/
+
+const addSamples = async (req, res) => {
+  try {
+    const isArray = Array.isArray(req.body);
+    const samplesData = isArray ? req.body : [req.body];
+    // Validasi isi array tidak kosong
+    if (samplesData.length === 0) {
+      return res.status(400).json({ error: "Data sampel kosong." });
+    }
+    const requiredFields = [
+      "namaBayi",
+      "mrn",
+      "jenisKelamin",
+      "tanggalLahir",
+      "tanggalPemeriksaan",
+      "namaOrangTua",
+      "nikOrangTua",
+      "faskes",
+      "Phone",
+      "Pemeriksaan",
+    ];
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ error: "User not found" });
+    if (!user.faskes)
+      return res.status(400).json({ error: "User has no faskes" });
+    const samplesToInsert = [];
+
+    for (let i = 0; i < samplesData.length; i++) {
+      const sample = samplesData[i];
+      const missingFields = requiredFields.filter((field) => !sample[field]);
+      if (missingFields.length > 0) {
+        return res.status(400).json({
+          error: `Sampel index ${i} memiliki field kosong`,
+          missingFields,
+        });
+      }
+      samplesToInsert.push({
+        user: user._id,
+        faskes: user.faskes,
+        exmrn: generateEXMRN(),
+        ...sample,
+      });
+    }
+    const insertedSamples = await Sample.insertMany(samplesToInsert);
+
+    res.status(201).json({
+      success: `${insertedSamples.length} sampel berhasil dibuat`,
+      samples: insertedSamples,
+    });
+  } catch (error) {
+    console.error("Error in addSamples:", error);
+
+    if (error.name === "ValidationError") {
+      return res
+        .status(400)
+        .json({ error: "Validation Error", details: error.message });
+    }
+    if (error.code === 11000) {
+      return res.status(409).json({ error: "Duplicate EXMRN" });
+    }
+    res
+      .status(500)
+      .json({ error: "Internal Server Error", message: error.message });
+  }
+};
 
 /************************************ Delete Sample ************************************/
 const deleteSamples = async (req, res) => {
@@ -165,25 +278,51 @@ const deleteSamples = async (req, res) => {
 const kirimSamples = async (req, res) => {
   try {
     const { mrn } = req.params;
-    const { sentBy } = req.body;
+    const sentBy = req.body?.sentBy || "-";
+    const hourStr = req.body?.hour; // e.g., "08:00"
 
     const sample = await Sample.findOne({ mrn });
     if (!sample) {
       return res.status(404).json({ error: "Sample tidak ditemukan" });
     }
 
-    // Get the last scheduled sample to determine next slot
-    const lastScheduledSample = await Sample.findOne({
-      scheduledAt: { $exists: true }
-    }).sort({ scheduledAt: -1 });
+    let scheduledAt;
+    if (hourStr) {
+      // Use today's date + 2 business days for scheduling, but with selected hour
+      const businessDaysToAdd = 2;
+      const isWeekend = (date) => {
+        const day = date.getDay();
+        return day === 0 || day === 6;
+      };
+      const addBusinessDays = (date, days) => {
+        const result = new Date(date);
+        let added = 0;
+        while (added < days) {
+          result.setDate(result.getDate() + 1);
+          if (!isWeekend(result)) {
+            added++;
+          }
+        }
+        return result;
+      };
+      const now = new Date();
+      const scheduleDateWIB = addBusinessDays(now, businessDaysToAdd);
+      const [h, m] = hourStr.split(":").map(Number);
+      // Set hour in WIB
+      scheduleDateWIB.setHours(h, m, 0, 0);
+      // Convert to UTC by subtracting 7 hours
+      const scheduleDateUTC = new Date(
+        scheduleDateWIB.getTime() - 8 * 60 * 60 * 1000
+      );
+      scheduledAt = scheduleDateUTC;
+    } else {
+      // Fallback to auto-schedule
+      scheduledAt = await calculateSchedule();
+    }
 
-    // Calculate scheduled time
-    const scheduledAt = await calculateSchedule(); // <-- pakai yang async
-
-    // Update sample
     sample.sentBy = sentBy;
     sample.scheduledAt = scheduledAt;
-    sample.status = 'Sudah dijadwalkan, menunggu sample';
+    sample.status = "Sudah dijadwalkan, menunggu sample";
     await sample.save();
 
     res.status(200).json({
@@ -197,105 +336,103 @@ const kirimSamples = async (req, res) => {
 };
 
 const otorisasiSamples = async (req, res) => {
-  console.log('MRN parameter:', req.params.mrn);
-  console.log('req.params:', req.params);
-  
-  if (!req.params.mrn) {
-    console.log('MRN parameter is empty');
-    return res.status(400).json({ error: "MRN tidak valid" });
+  console.log("EXMRN parameter:", req.params.exmrn);
+  console.log("req.params:", req.params);
+
+  if (!req.params.exmrn) {
+    console.log("EXMRN parameter is empty");
+    return res.status(400).json({ error: "EXMRN tidak valid" });
   }
 
   // Extract authorizedBy from the request body
   const { authorizedBy } = req.body;
 
   if (!authorizedBy) {
-    console.log('AuthorizedBy parameter is empty');
+    console.log("AuthorizedBy parameter is empty");
     return res.status(400).json({ error: "AuthorizedBy tidak valid" });
   }
 
   try {
     // Check if the sample exists
-    console.log('Searching for sample with MRN:', req.params.mrn);
-    const sample = await Sample.findOne({ mrn: req.params.mrn });
-    console.log('Query:', Sample.findOne({ mrn: req.params.mrn })._conditions);
-    console.log('Sample found:', sample);
+    console.log("Searching for sample with EXMRN:", req.params.exmrn);
+    const sample = await Sample.findOne({ exmrn: req.params.exmrn });
+    console.log("Query:", Sample.findOne({ exmrn: req.params.exmrn })._conditions);
+    console.log("Sample found:", sample);
 
     if (!sample) {
-      console.log('Sample not found');
+      console.log("Sample not found");
       return res.status(404).json({ error: "Sample tidak ditemukan" });
     }
 
     // Authorize sample
-    console.log('Authorizing sample');
+    console.log("Authorizing sample");
     sample.authorizedBy = authorizedBy; // Set authorizedBy to the nama value
-    sample.status = "Hasil sudah diotorisasi.",
-    await sample.save();
-    console.log('Sample authorized');
-    
-    res.status(200).json({
-      message: "Sample  berhasil diotorisasi",
-      sample,
-    });
+    (sample.status = "Hasil sudah diotorisasi."), await sample.save();
+    console.log("Sample authorized");
+
   } catch (error) {
-    console.log('Error occurred:', error);
+    console.log("Error occurred:", error);
     // Handle error
     res.status(500).json({ error: error.message });
   }
 };
 
 const approvisasiSamples = async (req, res) => {
-  console.log('EXMRN parameter:', req.params.exmrn);
-  console.log('req.params:', req.params);
-  
+  console.log("MRN parameter:", req.params.exmrn);
+  console.log("req.params:", req.params);
+
   if (!req.params.exmrn) {
-    console.log('EXMRN tidak boleh kosong');
-    return res.status(400).json({ error: "EXMRN tidak valid" });
+    console.log("EXMRN parameter is empty");
+    return res.status(400).json({ error: "MRN tidak valid" });
   }
 
   // Extract authorizedBy from the request body
   const { approvedBy } = req.body;
 
   if (!approvedBy) {
-    console.log('ApprovedBy parameter is empty');
-    return res.status(400).json({ error: "ApprovedBy tidak valid" });
+    console.log("AuthorizedBy parameter is empty");
+    return res.status(400).json({ error: "AuthorizedBy tidak valid" });
   }
 
   try {
     // Check if the sample exists
-    console.log('Searching for sample with MRN:', req.params.exmrn);
-    const sample = await Sample.findOne({ mrn: req.params.exmrn });
-    console.log('Query:', Sample.findOne({ mrn: req.params.exmrn })._conditions);
-    console.log('Sample found:', sample);
+    console.log("Searching for sample with MRN:", req.params.exmrn);
+    const sample = await Sample.findOne({ exmrn: req.params.exmrn });
+    console.log(
+      "Query:",
+      Sample.findOne({ exmrn: req.params.exmrn })._conditions
+    );
+    console.log("Sample found:", sample);
 
     if (!sample) {
-      console.log('Sample not found');
+      console.log("Sample not found");
       return res.status(404).json({ error: "Sample tidak ditemukan" });
     }
 
     // Authorize sample
-    console.log('Approving sample');
-    sample.approvedBy = approvedBy; // Set authorizedBy to the email value
-    sample.status = 'Sudah di approve, sedang dikerjakan.';
-    await sample.save();
-    console.log('Sample approved');
-    
+    console.log("Approving sample");
+    sample.approvedBy = approvedBy; // Set authorizedBy to the nama value
+    (sample.status = "Sudah di approve, sedang dikerjakan."),
+      await sample.save();
+    console.log("Sample approved");
+
     res.status(200).json({
-      message: "Sample berhasil diapprove",
+      message: "Sample  berhasil diapprove",
       sample,
     });
   } catch (error) {
-    console.log('Error occurred:', error);
+    console.log("Error occurred:", error);
     // Handle error
     res.status(500).json({ error: error.message });
   }
 };
 
 const rejectSamples = async (req, res) => {
-  console.log('MRN parameter:', req.params.mrn);
-  console.log('req.params:', req.params);
-  
-  if (!req.params.mrn) {
-    console.log('MRN parameter is empty');
+  console.log("MRN parameter:", req.params.exmrn);
+  console.log("req.params:", req.params);
+
+  if (!req.params.exmrn) {
+    console.log("EXMRN parameter is empty");
     return res.status(400).json({ error: "MRN tidak valid" });
   }
 
@@ -303,35 +440,37 @@ const rejectSamples = async (req, res) => {
   const { rejectedBy } = req.body;
 
   if (!rejectedBy) {
-    console.log('rejectBy parameter is empty');
-    return res.status(400).json({ error: "RejectBy tidak valid" });
+    console.log("AuthorizedBy parameter is empty");
+    return res.status(400).json({ error: "AuthorizedBy tidak valid" });
   }
 
   try {
     // Check if the sample exists
-    console.log('Searching for sample with MRN:', req.params.mrn);
-    const sample = await Sample.findOne({ mrn: req.params.mrn });
-    console.log('Query:', Sample.findOne({ mrn: req.params.mrn })._conditions);
-    console.log('Sample found:', sample);
+    console.log("Searching for sample with MRN:", req.params.exmrn);
+    const sample = await Sample.findOne({ exmrn: req.params.exmrn });
+    console.log(
+      "Query:",
+      Sample.findOne({ exmrn: req.params.exmrn })._conditions
+    );
+    console.log("Sample found:", sample);
 
     if (!sample) {
-      console.log('Sample not found');
+      console.log("Sample not found");
       return res.status(404).json({ error: "Sample tidak ditemukan" });
     }
 
-    // Authorize sample
-    console.log('Rejecting sample');
-    sample.rejectedBy = rejectedBy; // Set rejectedBy to the email value
-    sample.status = 'Ditolak, mohon kirim ulang sampel.';
-    await sample.save();
-    console.log('Sample rejected');
-    
+    // Reject sample
+    console.log("Rejecting sample");
+    sample.rejectedBy = rejectedBy; // Set authorizedBy to the nama value
+    (sample.status = "Ditolak, mohon kirim ulang sampel."), await sample.save();
+    console.log("Sample rejected");
+
     res.status(200).json({
       message: "Sample  berhasil direject",
       sample,
     });
   } catch (error) {
-    console.log('Error occurred:', error);
+    console.log("Error occurred:", error);
     // Handle error
     res.status(500).json({ error: error.message });
   }
@@ -339,7 +478,18 @@ const rejectSamples = async (req, res) => {
 
 const scheduleSample1 = async (tanggalPemeriksaan, existingSchedules) => {
   // Konfigurasi jam kerja dan kapasitas per slot
-  const workHours = ["07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00"];
+  const workHours = [
+    "07:00",
+    "08:00",
+    "09:00",
+    "10:00",
+    "11:00",
+    "12:00",
+    "13:00",
+    "14:00",
+    "15:00",
+    "16:00",
+  ];
   const maxCapacity = 125;
 
   // Tambahkan 2 hari untuk mendapatkan tanggal mulai
@@ -380,11 +530,11 @@ const scheduleSample1 = async (tanggalPemeriksaan, existingSchedules) => {
   }
 };
 
-
 /************************************ Update Sample ************************************/
 const updateSamples = async (req, res) => {
   // Grab the data from request body
-  const { Pemeriksaan, AsalFaskes, TanggalPemeriksaan, HasilPemeriksaan } = req.body;
+  const { Pemeriksaan, AsalFaskes, TanggalPemeriksaan, HasilPemeriksaan } =
+    req.body;
 
   // Check the fields are not empty
   if (!Pemeriksaan || !AsalFaskes || !TanggalPemeriksaan || !HasilPemeriksaan) {
@@ -409,7 +559,12 @@ const updateSamples = async (req, res) => {
   }
 
   try {
-    await sample.updateOne({ Pemeriksaan, AsalFaskes, TanggalPemeriksaan, HasilPemeriksaan });
+    await sample.updateOne({
+      Pemeriksaan,
+      AsalFaskes,
+      TanggalPemeriksaan,
+      HasilPemeriksaan,
+    });
     res.status(200).json({ success: "Sample was updated.", sample });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -419,7 +574,7 @@ const addSamplesResult = async (req, res) => {
   try {
     const sample = await Sample.findByIdAndUpdate(
       req.params.id,
-      { 
+      {
         hasilPemeriksaan: req.body.hasilPemeriksaan,
         analyzedBy: req.user._id, // From auth middleware
         status: "Menunggu otorisasi hasil.",
@@ -433,10 +588,120 @@ const addSamplesResult = async (req, res) => {
 
     res.status(200).json({
       message: "Result added successfully",
-      sample
+      sample,
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
+  }
+};
+
+const getReportSamplesWithHour = async (req, res) => {
+  try {
+    const { startDate, endDate, startHour, endHour } = req.query;
+
+    // Validate dates
+    if (!startDate || !endDate) {
+      return res.status(400).json({
+        success: false,
+        message: "Start date and end date are required",
+      });
+    }
+
+    // Helper function to create date with time
+    const createDateTime = (date, time) => {
+      if (!time) return null;
+      return new Date(`${date}T${time}:00.000Z`);
+    };
+
+    // Create base date range
+    let startDateTime = new Date(startDate + "T00:00:00.000Z");
+    let endDateTime = new Date(endDate + "T23:59:59.999Z");
+
+    // Apply hour filters if provided
+    if (startHour) {
+      startDateTime = createDateTime(startDate, startHour);
+    }
+
+    if (endHour) {
+      endDateTime = createDateTime(endDate, endHour);
+    }
+
+    // Handle case where startHour is provided but endHour is not
+    if (startHour && !endHour) {
+      endDateTime = new Date(endDate + "T23:59:59.999Z");
+    }
+
+    // Handle case where endHour is provided but startHour is not
+    if (!startHour && endHour) {
+      startDateTime = new Date(startDate + "T00:00:00.000Z");
+    }
+
+    // Validate that start time is not after end time
+    if (startDateTime > endDateTime) {
+      return res.status(400).json({
+        success: false,
+        message: "Waktu Mulai Tidak Bisa Lebih Besar Dari Waktu Akhir",
+      });
+    }
+
+    // Create MongoDB query
+    const query = {
+      scheduledAt: {
+        $gte: startDateTime,
+        $lte: endDateTime,
+      },
+    };
+
+    console.log("Query parameters:", {
+      startDate,
+      endDate,
+      startHour,
+      endHour,
+    });
+    console.log("Date range:", { startDateTime, endDateTime });
+    console.log("MongoDB query:", JSON.stringify(query, null, 2));
+
+    // Get samples from database
+    const samples = await Sample.find(query).sort({ scheduledAt: -1 }).select({
+      mrn: 1,
+      exmrn: 1,
+      namaBayi: 1,
+      jenisKelamin: 1,
+      tanggalLahir: 1,
+      tanggalPemeriksaan: 1,
+      namaOrangTua: 1,
+      asalFaskes: 1,
+      hasilPemeriksaan: 1,
+      approvedBy: 1,
+      rejectedBy: 1,
+      authorizedBy: 1,
+      sentBy: 1,
+      status: 1,
+      scheduledAt: 1,
+    });
+
+    res.status(200).json({
+      success: true,
+      data: samples,
+      count: samples.length,
+      filter: {
+        startDate,
+        endDate,
+        startHour: startHour || "All hours",
+        endHour: endHour || "All hours",
+        dateRange: {
+          from: startDateTime.toISOString(),
+          to: endDateTime.toISOString(),
+        },
+      },
+    });
+  } catch (error) {
+    console.error("Error in getReportSamplesWithHour:", error);
+    res.status(500).json({
+      success: false,
+      message: "Error fetching report data",
+      error: error.message,
+    });
   }
 };
 
@@ -448,7 +713,7 @@ const getReportSamples = async (req, res) => {
     if (!startDate || !endDate) {
       return res.status(400).json({
         success: false,
-        message: "Start date and end date are required"
+        message: "Start date and end date are required",
       });
     }
 
@@ -456,8 +721,8 @@ const getReportSamples = async (req, res) => {
     const query = {
       tanggalPemeriksaan: {
         $gte: new Date(startDate + "T00:00:00.000Z"),
-        $lte: new Date(endDate + "T23:59:59.999Z")
-      }
+        $lte: new Date(endDate + "T23:59:59.999Z"),
+      },
     };
 
     // Get samples from database
@@ -465,7 +730,7 @@ const getReportSamples = async (req, res) => {
       .sort({ tanggalPemeriksaan: -1 })
       .select({
         mrn: 1,
-        exmrn :1,
+        exmrn: 1,
         namaBayi: 1,
         jenisKelamin: 1,
         tanggalLahir: 1,
@@ -477,21 +742,21 @@ const getReportSamples = async (req, res) => {
         rejectedBy: 1,
         authorizedBy: 1,
         sentBy: 1,
-        status: 1
+        status: 1,
+        scheduledAt: 1,
       });
 
     res.status(200).json({
       success: true,
       data: samples,
-      count: samples.length
+      count: samples.length,
     });
-
   } catch (error) {
-    console.error('Error in getReportSamples:', error);
+    console.error("Error in getReportSamples:", error);
     res.status(500).json({
       success: false,
       message: "Error fetching report data",
-      error: error.message
+      error: error.message,
     });
   }
 };
@@ -505,7 +770,7 @@ const getUserReportSamples = async (req, res) => {
     if (!startDate || !endDate) {
       return res.status(400).json({
         success: false,
-        message: "Start date and end date are required"
+        message: "Start date and end date are required",
       });
     }
 
@@ -514,8 +779,8 @@ const getUserReportSamples = async (req, res) => {
       userId,
       tanggalPemeriksaan: {
         $gte: new Date(startDate + "T00:00:00.000Z"),
-        $lte: new Date(endDate + "T23:59:59.999Z")
-      }
+        $lte: new Date(endDate + "T23:59:59.999Z"),
+      },
     };
 
     // Get samples from database
@@ -533,21 +798,20 @@ const getUserReportSamples = async (req, res) => {
         approvedBy: 1,
         rejectedBy: 1,
         authorizedBy: 1,
-        sentBy: 1
+        sentBy: 1,
       });
 
     res.status(200).json({
       success: true,
       data: samples,
-      count: samples.length
+      count: samples.length,
     });
-
   } catch (error) {
-    console.error('Error in getReportSamples:', error);
+    console.error("Error in getReportSamples:", error);
     res.status(500).json({
       success: false,
       message: "Error fetching report data",
-      error: error.message
+      error: error.message,
     });
   }
 };
@@ -577,7 +841,7 @@ const approveSamples = async (req, res) => {
     if (!startDate || !endDate || !approvedBy) {
       return res.status(400).json({
         success: false,
-        message: "Start date, end date, and approver name are required."
+        message: "Start date, end date, and approver name are required.",
       });
     }
 
@@ -585,9 +849,9 @@ const approveSamples = async (req, res) => {
     const query = {
       tanggalPemeriksaan: {
         $gte: new Date(startDate + "T00:00:00.000Z"),
-        $lte: new Date(endDate + "T23:59:59.999Z")
+        $lte: new Date(endDate + "T23:59:59.999Z"),
       },
-      approvedBy: { $exists: false } // Ensure only unapproved samples are processed
+      approvedBy: { $exists: false }, // Ensure only unapproved samples are processed
     };
 
     // Update matching samples
@@ -602,7 +866,7 @@ const approveSamples = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Error approving samples",
-      error: error.message
+      error: error.message,
     });
   }
 };
@@ -667,10 +931,22 @@ const approveSamples = async (req, res) => {
 
 const updateAuthorize = async (req, res) => {
   // Grab the data from request body
-  const { mrn, namaBayi, jenisKelamin, tanggalLahir, namaOrangTua, approvedBy, authorizedBy } = req.body;
+  const {
+    mrn,
+    namaBayi,
+    jenisKelamin,
+    tanggalLahir,
+    namaOrangTua,
+    approvedBy,
+    authorizedBy,
+  } = req.body;
 
   // Check the fields are not empty
-  if (!mrn || !namaBayi || !jenisKelamin || !tanggalLahir || !namaOrangTua, !approvedBy, !authorizedBy) {
+  if (
+    (!mrn || !namaBayi || !jenisKelamin || !tanggalLahir || !namaOrangTua,
+    !approvedBy,
+    !authorizedBy)
+  ) {
     return res.status(400).json({ error: "All fields are required" });
   }
 
@@ -692,7 +968,15 @@ const updateAuthorize = async (req, res) => {
   }
 
   try {
-    await sample.updateOne({ mrn, namaBayi, jenisKelamin, tanggalLahir, namaOrangTua, approvedBy, authorizedBy });
+    await sample.updateOne({
+      mrn,
+      namaBayi,
+      jenisKelamin,
+      tanggalLahir,
+      namaOrangTua,
+      approvedBy,
+      authorizedBy,
+    });
     res.status(200).json({ success: "Terotorisasi.", sample });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -776,7 +1060,9 @@ const scheduleSample = async (sampleId) => {
       }
     }
 
-    console.log(`Sample ${sampleId} scheduled on ${scheduledDate} at ${scheduledSlot}`);
+    console.log(
+      `Sample ${sampleId} scheduled on ${scheduledDate} at ${scheduledSlot}`
+    );
   } catch (error) {
     console.error("Error scheduling sample:", error);
   }
@@ -784,8 +1070,10 @@ const scheduleSample = async (sampleId) => {
 
 const getSampleByExmrn = async (req, res) => {
   try {
-    const sample = await Sample.findOne({ exmrn: req.params.exmrn })
-    .populate('user', 'faskes');
+    const sample = await Sample.findOne({ exmrn: req.params.exmrn }).populate(
+      "user",
+      "faskes"
+    );
     if (!sample) {
       return res.status(404).json({ message: "Sample not found" });
     }
@@ -797,8 +1085,10 @@ const getSampleByExmrn = async (req, res) => {
 
 const getSampleByMrn = async (req, res) => {
   try {
-    const sample = await Sample.findOne({ mrn: req.params.mrn })
-    .populate('user', 'faskes');
+    const sample = await Sample.findOne({ mrn: req.params.mrn }).populate(
+      "user",
+      "faskes"
+    );
     if (!sample) {
       return res.status(404).json({ message: "Sample not found" });
     }
@@ -815,8 +1105,8 @@ const getUserSamplesByDate = async (req, res) => {
       user: req.query.userId, // Filter by user ID
       tanggalPemeriksaan: {
         $gte: new Date(req.query.startDate),
-        $lte: new Date(req.query.endDate)
-      }
+        $lte: new Date(req.query.endDate),
+      },
     });
 
     res.status(200).json({ success: true, data: samples });
@@ -825,59 +1115,215 @@ const getUserSamplesByDate = async (req, res) => {
   }
 };
 
-// In your controller (backend)
 const getFaskesSamples = async (req, res) => {
   try {
-    console.log('[DEBUG] Headers:', req.headers); // Periksa header request
-    console.log('[DEBUG] User from auth:', req.user); // Pastikan user terautentikasi benar
+    console.log("[DEBUG] Headers:", req.headers);
+    console.log("[DEBUG] User from auth:", req.user);
 
     const { faskes, startDate, endDate } = req.query;
     const userId = req.user._id;
 
-    console.log('[DEBUG] Received params:', { 
-      faskes, 
-      startDate, 
-      endDate,
-      userId 
-    });
-    debugger;
-    const query = { 
-      user: userId,
-      faskes: faskes 
-    };
+    // Validasi parameter wajib
+    if (!faskes) {
+      return res.status(400).json({
+        success: false,
+        message: 'Faskes parameter is required'
+      });
+    }
 
+    // Decode faskes dengan error handling
+    let decodedFaskes;
+    try {
+      decodedFaskes = decodeURIComponent(faskes);
+    } catch (e) {
+      console.error('[ERROR] Failed to decode faskes:', faskes, e);
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Invalid faskes parameter' 
+      });
+    }
+
+    console.log('[DEBUG] Decoded faskes:', decodedFaskes);
+
+    // Bangun query
+    const query = { user: userId, faskes: decodedFaskes };
+
+    // Handle date range jika ada
     if (startDate && endDate) {
+      const start = new Date(startDate);
+      const end = new Date(endDate);
+      
+      if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid date format. Use YYYY-MM-DD'
+        });
+      }
+      
       query.tanggalPemeriksaan = {
-        $gte: new Date(startDate),
-        $lte: new Date(new Date(endDate).setHours(23, 59, 59, 999))
+        $gte: start,
+        $lte: new Date(new Date(end).setHours(23, 59, 59, 999))
       };
     }
 
-    console.log('[DEBUG] Final query:', JSON.stringify(query, null, 2));
+    console.log("[DEBUG] Final query:", JSON.stringify(query, null, 2));
+
+    // Eksekusi query
+    const samples = await Sample.find(query)
+      .sort({ tanggalPemeriksaan: -1 })
+      .lean();
+
+    console.log("[DEBUG] Found samples count:", samples.length);
+    if (samples.length > 0) {
+      console.log("[DEBUG] First sample:", samples[0]);
+    }
+
+    // Response
+    res.status(200).json({
+      success: true,
+      data: samples,
+      count: samples.length,
+      // Opsional: tambahkan pagination info jika dibutuhkan
+      // page,
+      // totalPages: Math.ceil(total / limit),
+      // totalCount: total
+    });
+
+  } catch (error) {
+    console.error("[ERROR] in getFaskesSamples:", error);
+    res.status(500).json({
+      success: false,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
+// Backend Controller
+const getAllSamples = async (req, res) => {
+  try {
+    console.log("[DEBUG] Headers:", req.headers);
+    console.log("[DEBUG] User from auth:", req.user);
+
+    const { startDate, endDate, hasilPemeriksaan } = req.query;
+
+    console.log("[DEBUG] Received params:", {
+      startDate,
+      endDate,
+      hasilPemeriksaan,
+    });
+
+    const query = {};
+
+    // Filter berdasarkan tanggal pemeriksaan
+    if (startDate && endDate) {
+      query.scheduledAt = {
+        $gte: new Date(startDate),
+        $lte: new Date(new Date(endDate).setHours(23, 59, 59, 999)),
+      };
+    }
+
+    // Filter berdasarkan hasil pemeriksaan
+    if (hasilPemeriksaan) {
+      query.hasilPemeriksaan = {
+        $regex: hasilPemeriksaan,
+        $options: 'i' // case insensitive
+      };
+    }
+
+    console.log("[DEBUG] Final query:", JSON.stringify(query, null, 2));
 
     const samples = await Sample.find(query)
       .sort({ tanggalPemeriksaan: -1 })
-      .lean(); // Gunakan lean() untuk plain JavaScript object
+      .lean();
 
-    console.log('[DEBUG] Found samples count:', samples.length);
-    console.log('[DEBUG] First sample (if any):', samples[0]);
+    console.log("[DEBUG] Found samples count:", samples.length);
+    console.log("[DEBUG] First sample (if any):", samples[0]);
 
     res.status(200).json({
       success: true,
       data: samples,
-      count: samples.length
+      count: samples.length,
     });
   } catch (error) {
-    console.error('[ERROR] in getFaskesSamples:', error);
-    res.status(500).json({ 
+    console.error("[ERROR] in getAllSamples:", error);
+    res.status(500).json({
       success: false,
-      message: "Error fetching user's samples",
-      error: error.message 
+      message: "Error fetching samples",
+      error: error.message,
     });
   }
 };
 
-const getDashboardStats = async (req, res) => {
+const updateHasilPemeriksaan = async (req, res) => {
+  try {
+    console.log("[DEBUG] Headers:", req.headers);
+    console.log("[DEBUG] User from auth:", req.user);
+
+    const { exmrn } = req.params;
+    const { hasilPemeriksaan } = req.body;
+
+    console.log("[DEBUG] Received params:", {
+      exmrn,
+      hasilPemeriksaan,
+    });
+
+    if (!exmrn || !hasilPemeriksaan) {
+      return res.status(400).json({
+        success: false,
+        message: "EXMRN dan hasil pemeriksaan harus diisi",
+      });
+    }
+    const query = {
+      status: { 
+        $in: [
+          "Menunggu otorisasi hasil."  // ← TAMBAHKAN INI
+        ] 
+      }
+    };
+
+    const sample = await Sample.findOne({ exmrn: exmrn });
+
+    if (!sample) {
+      return res.status(404).json({
+        success: false,
+        message: "Sample tidak ditemukan",
+      });
+    }
+    
+    sample.hasilPemeriksaan = hasilPemeriksaan;
+    sample.status = "Menunggu otorisasi hasil.";  // atau "Hasil sudah diotorisasi."
+    sample.updatedAt = new Date();
+    
+    await sample.save();
+    
+    const updatedSample = sample.toObject();
+
+    if (!updatedSample) {
+      return res.status(404).json({
+        success: false,
+        message: "Sample tidak ditemukan",
+      });
+    }
+
+    console.log("[DEBUG] Updated sample:", updatedSample);
+
+    res.status(200).json({
+      success: true,
+      data: updatedSample,
+      message: "Hasil pemeriksaan berhasil diupdate",
+    });
+  } catch (error) {
+    console.error("[ERROR] in updateHasilPemeriksaan:", error);
+    res.status(500).json({
+      success: false,
+      message: "Error updating hasil pemeriksaan",
+      error: error.message,
+    });
+  }
+};
+
+
+/*const getDashboardStats = async (req, res) => {
   try {
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
@@ -924,17 +1370,17 @@ const getDashboardStats = async (req, res) => {
     
   }  
   
-};
+}; */
 
 const getSampleStatsByDate = async (req, res) => {
- try {
+  try {
     const { start, end } = req.query;
 
     const startDate = new Date(start);
     const endDate = new Date(end);
 
     if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
-      return res.status(400).json({ message: 'Tanggal tidak valid' });
+      return res.status(400).json({ message: "Tanggal tidak valid" });
     }
 
     const total = await Sample.countDocuments({
@@ -943,12 +1389,229 @@ const getSampleStatsByDate = async (req, res) => {
 
     res.json({ total });
   } catch (error) {
-    console.error('Error getting stats:', error);
+    console.error("Error getting stats:", error);
     if (!res.headersSent) {
-      res.status(500).json({ message: 'Internal Server Error' });
+      res.status(500).json({ message: "Internal Server Error" });
     }
   }
 };
 
+/*const analisGetSamples = async (req, res) => { // <-- Penting: gunakan 'export const' di sini
+  try {
+    console.log("[BACKEND] analisGetSamples called.");
+    console.log("[BACKEND] Request Query:", req.query);
 
-export { getSamples, getUserSamples, addSamples, deleteSamples, updateSamples, otorisasiSamples, addSamplesResult, generateEXMRN, generateRandomNumber, scheduleSample1,  getReportSamples, approveSamples, updateAuthorize, getSampleById, scheduleSample, approvisasiSamples, kirimSamples, getSampleByExmrn, getUserSamplesByDate, getUserReportSamples, rejectSamples, getSampleByMrn, getFaskesSamples, getDashboardStats, getSampleStatsByDate };
+    const { startDate, endDate } = req.query;
+
+    if (!startDate || !endDate) {
+      console.log("[BACKEND] Error: Start date and end date are required.");
+      return res.status(400).json({
+        success: false,
+        message: "Start date and end date are required",
+      });
+    }
+
+    const query = {
+      tanggalPemeriksaan: {
+        $gte: new Date(startDate + "T00:00:00.000Z"),
+        $lte: new Date(endDate + "T23:59:59.999Z"),
+      },
+    };
+
+    console.log("[BACKEND] MongoDB Query:", JSON.stringify(query, null, 2));
+
+    const samples = await Sample.find(query)
+      .sort({ tanggalPemeriksaan: -1 })
+      .select({
+        mrn: 1,
+        exmrn: 1,
+        namaBayi: 1,
+        jenisKelamin: 1,
+        tanggalLahir: 1,
+        tanggalPemeriksaan: 1,
+        namaOrangTua: 1,
+        asalFaskes: 1,
+        hasilPemeriksaan: 1,
+        approvedBy: 1,
+        rejectedBy: 1,
+        authorizedBy: 1,
+        sentBy: 1,
+        status: 1,
+        scheduledAt: 1,
+      })
+      .lean();
+
+    console.log(`[BACKEND] Found ${samples.length} samples.`);
+
+    res.status(200).json({
+      success: true,
+      data: samples,
+      count: samples.length,
+    });
+  } catch (error) {
+    console.error("[BACKEND] Error in analisGetSamples:", error.message);
+    res.status(500).json({
+      success: false,
+      message: "Error fetching report data",
+      error: error.message,
+    });
+  }
+};*/
+
+const getSampleStats = async (req, res) => {
+  try {
+    const { startDate, endDate } = req.query;
+
+    // Validate dates
+    if (!startDate || !endDate) {
+      return res.status(400).json({
+        success: false,
+        message: "Start date and end date are required",
+      });
+    }
+
+    const dateFilter = {
+      $or: [
+        { scheduledAt: { $gte: new Date(startDate), $lte: new Date(endDate) } },
+        { updatedAt: { $gte: new Date(startDate), $lte: new Date(endDate) } },
+      ],
+    };
+
+    // Get all counts in parallel
+    const [
+      authorized,
+      approved,
+      processing,
+      awaitingAuth,
+      rejected,
+      scheduled,
+    ] = await Promise.all([
+      Sample.countDocuments({
+        ...dateFilter,
+        status: "Hasil sudah diotorisasi",
+      }),
+      Sample.countDocuments({
+        ...dateFilter,
+        status: "Sudah di approve, sedang dikerjakan.",
+      }),
+      Sample.countDocuments({ ...dateFilter, status: "Sedang dikerjakan" }),
+      Sample.countDocuments({
+        ...dateFilter,
+        status: "Menunggu otorisasi hasil.",
+      }),
+      Sample.countDocuments({
+        ...dateFilter,
+        status: "Ditolak, mohon kirim ulang sampel.",
+      }),
+      Sample.countDocuments({
+        scheduledAt: {
+          $gte: new Date(startDate),
+          $lte: new Date(endDate),
+        },
+      }),
+    ]);
+
+    // Get daily breakdown for chart
+    const dailyStats = await Sample.aggregate([
+      {
+        $match: {
+          $or: [
+            {
+              scheduledAt: {
+                $gte: new Date(startDate),
+                $lte: new Date(endDate),
+              },
+            },
+            {
+              updatedAt: { $gte: new Date(startDate), $lte: new Date(endDate) },
+            },
+          ],
+        },
+      },
+      {
+        $project: {
+          date: {
+            $dateToString: { format: "%Y-%m-%d", date: "$scheduledAt" },
+          },
+          status: 1,
+        },
+      },
+      {
+        $group: {
+          _id: "$date",
+          total: { $sum: 1 },
+          authorized: {
+            $sum: {
+              $cond: [{ $eq: ["$status", "Hasil sudah diotorisasi"] }, 1, 0],
+            },
+          },
+          approved: {
+            $sum: {
+              $cond: [
+                { $eq: ["$status", "Sudah di approve, sedang dikerjakan."] },
+                1,
+                0,
+              ],
+            },
+          },
+          // Add other statuses similarly
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        counts: {
+          authorized,
+          approved,
+          processing,
+          awaitingAuth,
+          rejected,
+          scheduled,
+        },
+        dailyStats,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Error fetching sample stats",
+      error: error.message,
+    });
+  }
+};
+
+export {
+  getSamples,
+  getUserSamples,
+  addSamples,
+  deleteSamples,
+  updateSamples,
+  otorisasiSamples,
+  addSamplesResult,
+  generateEXMRN,
+  generateRandomNumber,
+  scheduleSample1,
+  getReportSamples,
+  approveSamples,
+  updateAuthorize,
+  getSampleById,
+  scheduleSample,
+  approvisasiSamples,
+  kirimSamples,
+  getSampleByExmrn,
+  getUserSamplesByDate,
+  getUserReportSamples,
+  rejectSamples,
+  getSampleByMrn,
+  getFaskesSamples,
+  getSampleStatsByDate,
+  getSampleStats,
+  getReportSamplesWithHour,
+  getSamplesImprovedWithAutoToday,
+  getAllSamples,
+  updateHasilPemeriksaan
+  //analisGetSamples
+};

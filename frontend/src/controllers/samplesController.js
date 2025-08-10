@@ -16,9 +16,9 @@ const getSamples = async () => {
   }
 
   // Format the tanggalPemeriksaan field using Moment.js
-  const formattedSamples = data.samples.map(sample => ({
+  const formattedSamples = data.samples.map((sample) => ({
     ...sample,
-    tanggalPemeriksaan: moment(sample.tanggalPemeriksaan).format('YYYY-MM-DD'), // Format to YYYY-MM-DD
+    tanggalPemeriksaan: moment(sample.tanggalPemeriksaan).format("YYYY-MM-DD"), // Format to YYYY-MM-DD
   }));
 
   return { ...data, samples: formattedSamples }; // Return the formatted samples
@@ -39,9 +39,9 @@ const getUserSamples = async () => {
   }
 
   // Format the tanggalPemeriksaan field using Moment.js
-  const formattedSamples = data.samples.map(sample => ({
+  const formattedSamples = data.samples.map((sample) => ({
     ...sample,
-    tanggalPemeriksaan: moment(sample.tanggalPemeriksaan).format('YYYY-MM-DD'), // Format to YYYY-MM-DD
+    tanggalPemeriksaan: moment(sample.tanggalPemeriksaan).format("YYYY-MM-DD"), // Format to YYYY-MM-DD
   }));
 
   return { ...data, samples: formattedSamples }; // Return the formatted samples
@@ -106,16 +106,16 @@ const kirimSamples = async ({ mrn, sentBy }) => {
     console.error("Error sending sample:", {
       message: error.message,
       response: error.response?.data,
-      config: error.config
+      config: error.config,
     });
     throw error.response?.data || error.message;
   }
 };
 
-const otorisasiSamples = async ({ mrn, authorizedBy }) => {
+const otorisasiSamples = async ({ exmrn, authorizedBy }) => {
   try {
     const response = await axios.put(
-      `/api/samples/${mrn}/authorize`,
+      `/api/samples/${exmrn}/authorize`,
       { authorizedBy },
       {
         headers: {
@@ -126,16 +126,18 @@ const otorisasiSamples = async ({ mrn, authorizedBy }) => {
     );
     return response.data;
   } catch (error) {
-    console.error("Error saat mengotorisasi sampel:", error.response?.data || error.message);
+    console.error(
+      "Error saat mengotorisasi sampel:",
+      error.response?.data || error.message
+    );
     throw error.response?.data || error.message;
   }
 };
 
-
-const approvisasiSamples = async ({ mrn, approvedBy }) => {
+const approvisasiSamples = async ({ exmrn, approvedBy }) => {
   try {
     const response = await axios.put(
-      `/api/samples/${mrn}/approve`,
+      `/api/samples/${exmrn}/approve`,
       { approvedBy },
       {
         headers: {
@@ -146,15 +148,18 @@ const approvisasiSamples = async ({ mrn, approvedBy }) => {
     );
     return response.data;
   } catch (error) {
-    console.error("Error saat mengotorisasi sampel:", error.response?.data || error.message);
+    console.error(
+      "Error saat mengotorisasi sampel:",
+      error.response?.data || error.message
+    );
     throw error.response?.data || error.message;
   }
 };
 
-const rejectSamples = async ({ mrn, rejectedBy }) => {
+const rejectSamples = async ({ exmrn, rejectedBy }) => {
   try {
     const response = await axios.put(
-      `/api/samples/${mrn}/reject`,
+      `/api/samples/${exmrn}/reject`,
       { rejectedBy },
       {
         headers: {
@@ -165,17 +170,43 @@ const rejectSamples = async ({ mrn, rejectedBy }) => {
     );
     return response.data;
   } catch (error) {
-    console.error("Error saat reject sampel:", error.response?.data || error.message);
+    console.error(
+      "Error saat mengotorisasi sampel:",
+      error.response?.data || error.message
+    );
     throw error.response?.data || error.message;
+  }
+};
+
+const getSamplesReportByHour = async (
+  startDate,
+  endDate,
+  startHour,
+  endHour
+) => {
+  // Urutan diubah
+  try {
+    const response = await axios.get(`api/report/samplebyhour`, {
+      params: {
+        startDate, // Ini akan menerima startDate
+        endDate, // Ini akan menerima endDate
+        startHour, // Ini akan menerima startHour
+        endHour, // Ini akan menerima endHour
+      },
+    });
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching samples report by hour:", error); // Lebih baik log error
+    throw error; // Re-throw error agar bisa ditangkap di komponen
   }
 };
 
 const getSamplesReport = async (startDate, endDate) => {
   try {
-    const response = await axios.get(`api/report`, {
+    const response = await axios.get(`api/report/`, {
       params: {
         startDate,
-        endDate
+        endDate,
       },
     });
     return response.data;
@@ -185,11 +216,11 @@ const getSamplesReport = async (startDate, endDate) => {
 };
 
 const getUserSamplesReport = async (startDate, endDate) => {
-  try {    
+  try {
     const response = await axios.get(`/api/report/user`, {
       params: {
         startDate,
-        endDate
+        endDate,
       },
     });
     return response.data;
@@ -203,8 +234,8 @@ const getFilteredSamples = async (startDate, endDate) => {
     const response = await axios.get(`api/samples`, {
       params: {
         startDate,
-        endDate
-      }
+        endDate,
+      },
     });
     return response.data;
   } catch (error) {
@@ -215,7 +246,8 @@ const getFilteredSamples = async (startDate, endDate) => {
 // samplesController.js
 const addSamplesResult = async ({ id, result }) => {
   try {
-    const response = await axios.patch( // Changed to PATCH to match backend route
+    const response = await axios.patch(
+      // Changed to PATCH to match backend route
       `/api/samples/${id}/result`,
       { hasilPemeriksaan: result },
       {
@@ -232,10 +264,11 @@ const addSamplesResult = async ({ id, result }) => {
 };
 const searchSampleByExmrn = async (exmrn) => {
   try {
-    const response = await axios.get(`/api/samples/search/${exmrn}`, { // Added leading slash
+    const response = await axios.get(`/api/samples/search/${exmrn}`, {
+      // Added leading slash
       headers: {
         Authorization: `Bearer ${localStorage.getItem("token")}`,
-      }
+      },
     });
     return response.data;
   } catch (error) {
@@ -246,10 +279,11 @@ const searchSampleByExmrn = async (exmrn) => {
 
 const searchSampleByMrn = async (mrn) => {
   try {
-    const response = await axios.get(`/api/samples/search/mrn/${mrn}`, { // Added leading slash
+    const response = await axios.get(`/api/samples/search/mrn/${mrn}`, {
+      // Added leading slash
       headers: {
         Authorization: `Bearer ${localStorage.getItem("token")}`,
-      }
+      },
     });
     return response.data;
   } catch (error) {
@@ -258,21 +292,20 @@ const searchSampleByMrn = async (mrn) => {
   }
 };
 
-
 const getUserSamplesByDate = async (startDate, endDate) => {
   try {
     // Get current user from localStorage
     const user = JSON.parse(localStorage.getItem("user"));
-    
+
     const response = await axios.get(`api/report`, {
       params: {
         startDate,
         endDate,
-        userId: user._id // Add user ID to the request
+        userId: user._id, // Add user ID to the request
       },
       headers: {
-        Authorization: `Bearer ${localStorage.getItem("token")}`
-      }
+        Authorization: `Bearer ${localStorage.getItem("token")}`,
+      },
     });
     return response.data;
   } catch (error) {
@@ -280,17 +313,40 @@ const getUserSamplesByDate = async (startDate, endDate) => {
   }
 };
 
-// In samplesController.js (frontend)
+const getSamplesImprovedWithAutoToday = async (startDate, endDate) => {
+  try {
+    params;
+
+    if (startDate && endDate) {
+      params.startDate = startDate;
+      params.endDate = endDate;
+    }
+
+    const response = await axios.get(`/api/samples/get-samples-improved`, {
+      params,
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem("token")}`,
+      },
+    });
+  } catch (error) {
+    console.error("[FRONTEND] API Error:", {
+      message: error.message,
+      response: error.response?.data,
+    });
+    throw error.response?.data || error.message;
+  }
+};
+
 export const getFacilitySamples = async (faskes, startDate, endDate) => {
   try {
-    console.log('[FRONTEND] Calling API with:', { 
-      faskes, 
-      startDate, 
-      endDate 
+    console.log("[FRONTEND] Calling API with:", {
+      faskes,
+      startDate,
+      endDate,
     });
 
     const params = {
-      faskes: encodeURIComponent(faskes)
+      faskes: encodeURIComponent(faskes),
     };
 
     if (startDate && endDate) {
@@ -301,33 +357,95 @@ export const getFacilitySamples = async (faskes, startDate, endDate) => {
     const response = await axios.get(`/api/samples/facility-samples`, {
       params,
       headers: {
-        Authorization: `Bearer ${localStorage.getItem('token')}`
-      }
+        Authorization: `Bearer ${localStorage.getItem("token")}`,
+      },
     });
 
-    console.log('[FRONTEND] API Response:', response.data);
+    console.log("[FRONTEND] API Response:", response.data);
     return response.data;
   } catch (error) {
-    console.error('[FRONTEND] API Error:', {
+    console.error("[FRONTEND] API Error:", {
       message: error.message,
-      response: error.response?.data
+      response: error.response?.data,
+    });
+    throw error.response?.data || error.message;
+  }
+};
+
+const getAllSamples = async (startDate, endDate, hasilPemeriksaan) => {
+  try {
+    console.log("[FRONTEND] Calling API with:", {
+      startDate,
+      endDate,
+      hasilPemeriksaan,
+    });
+
+    const params = {};
+
+    if (startDate && endDate) {
+      params.startDate = startDate;
+      params.endDate = endDate;
+    }
+
+    if (hasilPemeriksaan) {
+      params.hasilPemeriksaan = hasilPemeriksaan;
+    }
+
+    const response = await axios.get(`/api/samples/all-samples`, {
+      params,
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem("token")}`,
+      },
+    });
+
+    console.log("[FRONTEND] API Response:", response.data);
+    return response.data;
+  } catch (error) {
+    console.error("[FRONTEND] API Error:", {
+      message: error.message,
+      response: error.response?.data,
+    });
+    throw error.response?.data || error.message;
+  }
+};
+
+export const updateHasilPemeriksaan = async (exmrn, hasilPemeriksaan) => {
+  try {
+    console.log("[FRONTEND] Updating hasil pemeriksaan:", {
+      exmrn,
+      hasilPemeriksaan,
+    });
+
+    const response = await axios.put(`/api/samples/update-hasil/${exmrn}`, {
+      hasilPemeriksaan,
+    }, {
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem("token")}`,
+      },
+    });
+
+    console.log("[FRONTEND] Update Response:", response.data);
+    return response.data;
+  } catch (error) {
+    console.error("[FRONTEND] Update Error:", {
+      message: error.message,
+      response: error.response?.data,
     });
     throw error.response?.data || error.message;
   }
 };
 
 export const getDashboardStats = async (token) => {
-  
   try {
-    const response = await fetch('/api/samples/sample-dashboard', {
+    const response = await fetch("/api/samples/sample-dashboard", {
       headers: {
         Authorization: `Bearer ${localStorage.getItem("token")}`,
-      }
+      },
     });
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.message || 'Gagal mengambil data dashboard');
+      throw new Error(error.message || "Gagal mengambil data dashboard");
     }
 
     return await response.json();
@@ -338,7 +456,7 @@ export const getDashboardStats = async (token) => {
 
 // Ambil statistik berdasarkan tanggal tertentu
 export const getSampleStatsByDate = async (date) => {
-  const response = await fetch('/api/samples/stats-samplebydate', {
+  const response = await fetch("/api/samples/stats-samplebydate", {
     headers: {
       Authorization: `Bearer ${localStorage.getItem("token")}`,
     },
@@ -349,6 +467,61 @@ export const getSampleStatsByDate = async (date) => {
   return response.data;
 };
 
+const analisGetSamples = async (startDate, endDate) => {
+  try {
+    const response = await axios.get(`api/analis-samples/`, {
+      params: {
+        startDate,
+        endDate,
+      },
+    });
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
 
+const fetchHasilByExmrn = async (exmrn) => {
+  try {
+    const res = await axios.get(`/api/hasil/hasilexmrn/${exmrn}`);
+    return res.data;
+  } catch (error) {
+    throw new Error(
+      error.response?.data?.message || "Gagal mengambil data hasil"
+    );
+  }
+};
 
-export { getSamples, getUserSamples, approvisasiSamples, createSamples, getSamplesReport, getFilteredSamples, otorisasiSamples, addSamplesResult, kirimSamples, searchSampleByExmrn, getUserSamplesByDate, getUserSamplesReport, rejectSamples, searchSampleByMrn };
+const fetchHasilByMrn = async (mrn) => {
+  try {
+    const res = await axios.get(`/api/hasil/hasilmrn/${mrn}`);
+    return res.data;
+  } catch (error) {
+    throw new Error(
+      error.response?.data?.message || "Gagal mengambil data hasil"
+    );
+  }
+};
+
+export {
+  getSamples,
+  getUserSamples,
+  approvisasiSamples,
+  createSamples,
+  getSamplesReport,
+  getFilteredSamples,
+  otorisasiSamples,
+  addSamplesResult,
+  kirimSamples,
+  searchSampleByExmrn,
+  getUserSamplesByDate,
+  getUserSamplesReport,
+  rejectSamples,
+  searchSampleByMrn,
+  fetchHasilByExmrn,
+  fetchHasilByMrn,
+  getSamplesReportByHour,
+  analisGetSamples,
+  getAllSamples,
+  getSamplesImprovedWithAutoToday
+};

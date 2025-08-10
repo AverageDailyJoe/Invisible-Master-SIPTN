@@ -5,8 +5,8 @@ import { approvisasiSamples, rejectSamples } from '../controllers/samplesControl
 const router = express.Router();
 
 // Rute PUT untuk otorisasi sampel
-router.put('/:mrn/approve', auth, approvisasiSamples);
+router.put('/:exmrn/approve', approvisasiSamples);
 
-router.put('/:mrn/reject', auth, rejectSamples);
+router.put('/:exmrn/reject', rejectSamples);
 
 export { router as approveRoutes };

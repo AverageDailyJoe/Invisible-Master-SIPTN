@@ -5,6 +5,6 @@ import { otorisasiSamples } from '../controllers/samplesController.js';
 const router = express.Router();
 
 // Rute PUT untuk otorisasi sampel
-router.put('/:mrn/authorize', auth, otorisasiSamples);
+router.put('/:exmrn/authorize', auth, otorisasiSamples);
 
 export { router as authorizeRoutes };

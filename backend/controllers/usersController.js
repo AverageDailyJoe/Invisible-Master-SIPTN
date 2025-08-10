@@ -48,19 +48,19 @@ const loginUser = async (req, res) => {
 
   // Check the fields are not empty
   if (!email || !password) {
-    return res.status(400).json({ error: "All fields are required." });
+    return res.status(400).json({ error: "Isi Semua Bidang" });
   }
 
   // Check if email already exist
   const user = await User.findOne({ email });
   if (!user) {
-    return res.status(400).json({ error: "Incorrect email." });
+    return res.status(400).json({ error: "Email atau Kata Sandi Salah." });
   }
 
   // Check password
   const match = await bcrypt.compare(password, user.password);
   if (!match) {
-    return res.status(400).json({ error: "Incorrect password." });
+    return res.status(400).json({ error: "Email atau Kata Sandi Salah." });
   }
 
   try {

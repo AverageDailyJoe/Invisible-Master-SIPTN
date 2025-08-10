@@ -18,4 +18,35 @@
     .btn {
         @apply block w-full bg-indigo-500 text-white rounded-md p-2 active:bg-indigo-600
     }
+    .print-container {
+        display: none;
+      }
+      
+      @media print {
+        body * {
+          visibility: hidden;
+        }
+        
+        .print-container,
+        .print-container * {
+          visibility: visible;
+        }
+        
+        .print-container {
+          display: block !important;
+          position: absolute;
+          left: 0;
+          top: 0;
+          width: 100%;
+          padding: 20px;
+          background: white;
+          z-index: 9999;
+        }
+        
+        @page {
+          margin: 0.5cm;
+          size: A4 portrait;
+        }
+      }
+
 }

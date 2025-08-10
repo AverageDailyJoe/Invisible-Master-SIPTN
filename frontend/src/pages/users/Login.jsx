@@ -35,9 +35,14 @@ const Login = () => {
 
     try {
       // Login the user
-      await loginUser(email, password);
-      // Update the user state
-      setUser({ email, posts: [] });
+      const data = await loginUser(email, password);
+      setUser({
+        email: data.email,
+        nama: data.nama,
+        faskes: data.faskes,
+        role: data.role,
+      });
+      
       // Navigate to dashboard
       navigate("/gate");
     } catch (error) {
@@ -55,12 +60,12 @@ const Login = () => {
   return (
     <div className="flex justify-center items-start h-screen pt-20">
       <section className="card w-1/2">
-        <h1 className="title">Login to your account</h1>
+        <h1 className="title">Masuk Ke Akun Anda</h1>
 
         <form onSubmit={handleLogin}>
           <input
             type="email"
-            placeholder="Email Address"
+            placeholder="Alamat Email"
             className="input block w-full"
             value={email}
             onChange={(e) => {
@@ -71,7 +76,7 @@ const Login = () => {
           />
           <input
             type="password"
-            placeholder="Password"
+            placeholder="Kata Sandi"
             className="input block w-full"
             value={password}
             onChange={(e) => {

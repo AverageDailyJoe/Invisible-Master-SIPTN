@@ -24,12 +24,16 @@ import GateSA from "./pages/users/GateSA";
 import Search from "./pages/samples/Search";
 import SearchSa from "./pages/samples/SearchSa";
 import ListSamFask from "./pages/samples/ListSamFask";
+import SampleStatsDashboard from "./pages/samples/SampleStatsDashboard";
+import PrintHasil from "./pages/samples/PrintHasil";
+import SearchAna from "../src/pages/samples/SearchAna";
 
 import AuthRoutes from "./Routes/AuthRoutes";
 import GuestRoutes from "./Routes/GuestRoutes";
 import Profile from "./pages/users/Profile";
 import About from "./pages/About";
 import SampleDashboard from "./pages/samples/SampleDashboard";
+import TestDashboard from "./pages/users/Faskes/TestDashboard.jsx";
 
 const App = () => {
   return (
@@ -38,41 +42,46 @@ const App = () => {
         <Route path="/" element={<Layout />}>
           <Route index element={<Home />} />
 
-          <Route path ="/gate" element={<Gate />} />
+          <Route path="/gate" element={<Gate />} />
           <Route path="/sa-dashboard" element={<DashboardSA />} />
           <Route path="/faskes-dashboard" element={<DashboardFaskes />} />
           <Route path="/konsulen-dashboard" element={<DasboardKonsulen />} />
-          <Route path="/administrasi-dashboard" element={<DashboardAdministrasi />} />
+          <Route
+            path="/administrasi-dashboard"
+            element={<DashboardAdministrasi />}
+          />
           <Route path="/analis-dashboard" element={<DashboardAnalis />} />
-          <Route path="/role" element={<GateSA/>} />
+          <Route path="/role" element={<GateSA />} />
+          <Route path="/test-faskes-dashboard" element={<TestDashboard />} />
 
           <Route element={<AuthRoutes />}>
             <Route path="register-samples" element={<Create />} />
             <Route path="register" element={<Register />} />
-            <Route path="usermanagement" element={<UserManagement />} />    
+            <Route path="usermanagement" element={<UserManagement />} />
             <Route path="report" element={<Report />} />
             <Route path="approve-samples" element={<Approve />} />
+            <Route path="ana-search-samples" element={<SearchAna/>} />
             <Route path="authorize-samples" element={<Authorize />} />
             <Route path="result-entry" element={<Result />} />
-            <Route path="faskes-result" element={<FaskesResult />} />
-            <Route path="send-samples" element={<Send />} />
+            {/*<Route path="faskes-result" element={<FaskesResult />} />*/}
+            {/*<Route path="send-samples" element={<Send />} /> */}
             <Route path="edit-user" element={<EditUser />} />
             <Route path="sa-search-sample" element={<SearchSa />} />
             <Route path="authorize" element={<Authorize />} />
             <Route path="search-sample" element={<Search />} />
-            <Route path="my-sample" element={<ListSamFask/>} />
+            <Route path="my-sample" element={<ListSamFask />} />
             <Route path="profile" element={<Profile />} />
             <Route path="update-user-profile" element={<UserUpdateForm />} />
             <Route path="sample-dashboard" element={<SampleDashboard />} />
+            <Route path="stats" element={<SampleStatsDashboard />} />
+            <Route path="print-hasil" element={<PrintHasil />} />
             {/*<Route path="konsulen-report" element={<KonsulenReport />} /> */}
           </Route>
 
           <Route element={<GuestRoutes />}>
             <Route path="login" element={<Login />} />
             <Route path="about" element={<About />} />
-
           </Route>
-          
         </Route>
       </Routes>
     </BrowserRouter>

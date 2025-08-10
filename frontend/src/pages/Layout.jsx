@@ -25,48 +25,46 @@ const Layout = () => {
 
   return (
     <>
-    {/* Header Sebelah Kiri */}
-      <header className="bg-green-500 text-white">
-        <nav className="flex items-center justify-between p-4">
-          <Link
-            title=""
-            
-            className=""
-          ></Link>
+  {/* Centered Header with Improved Styling */}
+  <header className="bg-green-600 text-white shadow-md">
+    <div className="container mx-auto flex items-center justify-between p-4">
+      <div className="flex items-center justify-center flex-1">
+        <img
+          src="../../public/logo-kemenkes.png"
+          className="h-10 object-contain"
+          alt="Kemenkes Logo"
+        />
+      </div>
+      
+      <nav className="flex items-center">
+        {user.email ? (
+          <div className="flex items-center gap-6">
+            <span className="font-medium">Halo, {user.nama}</span>
+            <button
+              onClick={handleLogout}
+              className="px-4 py-2 bg-white text-green-600 rounded-md font-medium hover:bg-gray-100 transition-colors"
+            >
+              Log Out
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-4">
+            <Link
+              to="/login"
+              className="px-4 py-2 bg-white text-green-600 rounded-md font-medium hover:bg-gray-100 transition-colors"
+            >
+              Login
+            </Link>
+          </div>
+        )}
+      </nav>
+    </div>
+  </header>
 
-          {user.email ? (
-            <div className="flex items-center gap-6">
-              <Link
-                title="Profile"
-                to="/profile"
-                className=""
-              >Profile</Link>
-              <button
-                title="Logout"
-                onClick={handleLogout}
-                className=""
-              >Log Out</button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <Link
-                title="Login"
-                to="/login"
-                className=""
-              >Login</Link>
-              <Link
-                title=""
-              className=""
-              ></Link>
-            </div>
-          )}
-        </nav>
-      </header>
-
-      <main className="p-0">
-        <Outlet />
-      </main>
-    </>
+  <main className="container mx-auto p-4">
+    <Outlet />
+  </main>
+</>
   );
 };
 

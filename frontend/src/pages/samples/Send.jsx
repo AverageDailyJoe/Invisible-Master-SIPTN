@@ -1,3 +1,5 @@
+// THIS FILE IS DEPRECATED. Sending logic is now handled in ListSamFask.jsx.
+// export default Send;
 import React, { useState, useContext, useEffect } from "react";
 import { SampleContext } from "../../contexts/SampleContext";
 import { Link } from "react-router-dom";
@@ -17,6 +19,7 @@ const Send = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [selectedHour, setSelectedHour] = useState("");
 
   const userFaskes = user?.faskes;
 
@@ -46,13 +49,14 @@ const Send = () => {
       return () => clearTimeout(timer);
     }
   }, [error, success]);
-
+  
   const handleSend = async () => {
     if (!selectedSample) return setError("Please select a sample first");
     if (!userFaskes)
       return setError(
         "User authentication failed. Please try logging in again."
       );
+    if (!selectedHour) return setError("Please select an hour for scheduling");
 
     setLoading(true);
     setError("");
@@ -63,30 +67,10 @@ const Send = () => {
       const response = await kirimSamples({
         mrn: selectedSample.mrn,
         sentBy: userFaskes,
+        hour: selectedHour,
       });
-
-      // In your success handling
-      {
-        /*if (response.success) {
-  setSuccess(`Sample ${selectedSample.mrn} scheduled for ${
-    new Date(response.scheduledTime).toLocaleString('id-ID', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    })
-  }`);
-  setSelectedSample(null);
-  setSearchMrn("");
-}
-*/
-      }
-      {
-        if (response.success) {
-          setSuccess(`Sample ${selectedSample.mrn} successfuly scheduled`);
-        }
+      if (response.success) {
+        setSuccess(`Sample ${selectedSample.mrn} successfuly scheduled`);
       }
     } catch (err) {
       console.error("Sending error:", err);
@@ -110,6 +94,10 @@ const Send = () => {
   const openConfirmationDialog = () => {
     setIsConfirmationOpen(true);
   };
+  
+  const hourOptions = [
+    "07:00", "08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00"
+  ];
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-gray-100">
@@ -298,19 +286,15 @@ const Send = () => {
             <div className="grid grid-cols-5 gap-2">
               <div className="col-span-2 font-semibold">MRN</div>
               <div className="col-span-3">{selectedSample.mrn}</div>
-
               <div className="col-span-2 font-semibold">Nama Pasien</div>
               <div className="col-span-3">{selectedSample.namaBayi}</div>
-
               <div className="col-span-2 font-semibold">Jenis Kelamin</div>
               <div className="col-span-3">{selectedSample.jenisKelamin}</div>
-
               <div className="col-span-2 font-semibold">Tanggal Lahir</div>
               <div className="col-span-3">
                 {new Date(selectedSample.tanggalLahir).toLocaleDateString()}
               </div>
               <div className="col-span-2 font-semibold">Jadwal Pemeriksaan</div>
-
               <div className="col-span-3">
                 {selectedSample.scheduledAt
                   ? new Date(selectedSample.scheduledAt).toLocaleString(
@@ -326,8 +310,20 @@ const Send = () => {
                     )
                   : "Belum dijadwalkan"}
               </div>
+              <div className="col-span-2 font-semibold">Pilih Jam</div>
+              <div className="col-span-3">
+                <select
+                  className="border p-1 rounded"
+                  value={selectedHour}
+                  onChange={e => setSelectedHour(e.target.value)}
+                >
+                  <option value="">Pilih Jam</option>
+                  {hourOptions.map(h => (
+                    <option key={h} value={h}>{h}</option>
+                  ))}
+                </select>
+              </div>
             </div>
-
             <button
               className={`p-1 rounded-md w-full transition duration-200 ${
                 selectedSample.sentBy

@@ -10,8 +10,12 @@ import {
   getSampleByExmrn,
   getSampleByMrn,
   getFaskesSamples,
-  getDashboardStats,
-  getSampleStatsByDate
+  getSampleStatsByDate,
+  getSampleStats,
+  getSamplesImprovedWithAutoToday,
+  getAllSamples,
+  updateHasilPemeriksaan
+  //analisGetSamples
 
 } from "../controllers/samplesController.js";
 import auth from "../middlewares/auth.js";
@@ -35,12 +39,17 @@ router.get('/search/:exmrn', auth, getSampleByExmrn);
 
 router.get('/search/mrn/:mrn', auth, getSampleByMrn);
 
+router.get('/all-samples', auth, getAllSamples);
+
+router.put('/update-hasil/:exmrn', auth, updateHasilPemeriksaan);
 
 // Delete sample route
 router.delete("/:id", auth, deleteSamples);
 
 // Update sample route
 router.put("/:id", auth, updateSamples);
+
+router.get("/get-samples-improved", auth, getSamplesImprovedWithAutoToday);
 
 // Faskes sample route
 router.get("/facility-samples", auth, getFaskesSamples);
@@ -52,8 +61,12 @@ router.post("/oldSchedule", auth, scheduleSample);
 
 router.post("/schedule", auth, newScheduleSamples)
 
-router.get("/sample-dashboard", auth, getDashboardStats);
+/*router.get("/sample-dashboard", auth, getDashboardStats); */
 
 router.get("/stats-samplebydate", auth, getSampleStatsByDate);
+
+//router.get("/analis-samples"), analisGetSamples
+
+router.get("/stats", getSampleStats)
 
 export { router as sampleRoutes };

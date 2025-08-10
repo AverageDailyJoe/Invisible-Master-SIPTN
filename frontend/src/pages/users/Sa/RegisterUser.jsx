@@ -83,6 +83,10 @@ const Register = () => {
             </div>
 
       {/* Registration Form (Centered) */}
+      <div 
+        id="main"
+        className={`min-h-screen transition-all duration-300 ${navOpen ? 'ml-64' : 'ml-0'}`}
+      >
       <div className="flex-grow flex justify-center items-center">
         <section className="card w-1/2">
           <h1 className="title text-center">Create a new account</h1>
@@ -135,6 +139,7 @@ const Register = () => {
           {error && <Alert msg={error} />}
           {success && <Alert msg={success} type="success" />}
         </section>
+      </div>
       </div>
     </div>
   );
